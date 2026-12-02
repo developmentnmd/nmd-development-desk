@@ -2111,7 +2111,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "02 Dec 2026 · tick closes task, done date, SD target dates, fresh start";
+  var APP_VERSION = "02 Dec 2026 · Prathamesh on-time record from today";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -2378,9 +2378,26 @@ body.cad[data-sec]{--sec:var(--sel)}
     saveLeave();
     if(state.canWrite) applyLeave();
   }
+  /* every special DB task goes to Prathamesh, and stays with him */
+  var SD_OWNER = "prathamesh";
+  function sdOwnerOk(){ return state.team.some(function(m){ return m.id === SD_OWNER; }) || !state.team.length; }
+  function sdTasksToOwner(){
+    if(!state.db || !state.canWrite || !sdOwnerOk()) return 0;
+    var moved = 0;
+    (state.allTasks || state.tasks).forEach(function(t){
+      if(t.status === "done" || !t.sdId || t.assignee === SD_OWNER) return;
+      saveTask(t, {assignee:SD_OWNER, transferredBy:"", transferredFrom:"", transferReason:"", leaveFor:"", leaveTill:"", seenAt:""});
+      moved++;
+    });
+    state.sdbs.forEach(function(sd){
+      if(!(sd.steps || []).some(function(x){ return x.status !== "done" && x.who !== SD_OWNER; })) return;
+      saveSd(sd, {steps:(sd.steps || []).map(function(x){ var y = Object.assign({}, x); if(y.status !== "done") y.who = SD_OWNER; return y; })});
+    });
+    return moved;
+  }
   function leaveMoves(){
     return state.tasks.some(function(t){
-      return t.status !== "done" && ((onLeave(t.assignee) && state.team.some(function(m){ return m.id === t.assignee; })) ||
+      return t.status !== "done" && !t.sdId && ((onLeave(t.assignee) && state.team.some(function(m){ return m.id === t.assignee; })) ||
                                      (t.leaveFor && !onLeave(t.leaveFor)));
     });
   }
@@ -2389,7 +2406,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   function applyLeave(){
     var moved = 0, now = new Date().toISOString();
     state.tasks.forEach(function(t){
-      if(t.status === "done" || !t.leaveFor || onLeave(t.leaveFor)) return;
+      if(t.status === "done" || t.sdId || !t.leaveFor || onLeave(t.leaveFor)) return;
       saveTask(t, {assignee:t.leaveFor, leaveFor:"", leaveTill:"", transferReason:"", transferredBy:"",
                    transferredFrom:"", seenAt:"", backFromLeave:today()});
       moved++;
@@ -2397,7 +2414,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     state.team.forEach(function(m){
       if(!onLeave(m.id)) return;
       var l = leaveOf(m.id);
-      state.tasks.filter(function(t){ return t.assignee === m.id && t.status !== "done"; }).forEach(function(t){
+      state.tasks.filter(function(t){ return t.assignee === m.id && t.status !== "done" && !t.sdId; }).forEach(function(t){
         var to = lightestPresent(m.id);
         if(!to) return;
         saveTask(t, {assignee:to, leaveFor:m.id, leaveTill:l.to, transferredFrom:m.id, transferredBy:l.by || state.who,
@@ -2483,7 +2500,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   function followUpsToHead(){
     var moved = 0;
     state.tasks.forEach(function(t){
-      if(t.status === "done" || !isCustFollowUp(t.title) || t.assignedBy) return;
+      if(t.status === "done" || t.sdId || !isCustFollowUp(t.title) || t.assignedBy) return;
       if(t.assignee === "head" || t.assignee === "owner") return;
       if(t.transferredBy === "head" || t.transferredBy === "owner") return;   // Manish / Mayur passed it on on purpose
       saveTask(t, {assignee:"head", transferredBy:"", transferredFrom:t.assignee || "", seenAt:""});
@@ -2494,7 +2511,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   /* missing-data follow-ups that were moved to Manish sir automatically go
      back to the team member who had them (Atharva when nobody did) */
   function missingBackToTeam(t){
-    return t.status !== "done" && isMissingDataFollowUp(t.title) && t.assignee === "head" &&
+    return t.status !== "done" && !t.sdId && isMissingDataFollowUp(t.title) && t.assignee === "head" &&
            !t.assignedBy && !t.transferredBy && !t.transferReason;
   }
   function missingFollowUpsToTeam(){
@@ -2510,11 +2527,12 @@ body.cad[data-sec]{--sec:var(--sel)}
   function needsFollowUpMove(){
     if(state.tasks.some(missingBackToTeam)) return true;
     return state.tasks.some(function(t){
-      return t.status !== "done" && isCustFollowUp(t.title) && !t.assignedBy &&
+      return t.status !== "done" && !t.sdId && isCustFollowUp(t.title) && !t.assignedBy &&
              t.assignee !== "head" && t.assignee !== "owner" && t.transferredBy !== "head" && t.transferredBy !== "owner";
     });
   }
   function runBalance(){
+    if(!balBusy && state.db && state.canWrite && state.tasks.some(function(t){ return t.sdId && t.status !== "done" && t.assignee !== SD_OWNER; })) sdTasksToOwner();
     if(!balBusy && state.db && state.canWrite && state.tasks.length && needsFollowUpMove()){ missingFollowUpsToTeam(); followUpsToHead(); }
     if(!balBusy && state.db && state.canWrite && state.tasks.length && leaveMoves()) applyLeave();
     if(balBusy || !state.db || !state.canWrite || !state.tasks.length || !balanceNeeded()) return;
@@ -2532,7 +2550,7 @@ body.cad[data-sec]{--sec:var(--sel)}
      A handed-on task stays where it was sent (the balancer leaves it alone)
      and the new person gets a notification. */
   function canTransfer(t){
-    return !!(state.auth && t && t.status !== "done" && !t.assignedBy);
+    return !!(state.auth && t && t.status !== "done" && !t.assignedBy && !t.sdId);
   }
   function transferTask(t, id, reason){
     if(!canTransfer(t) || !id || t.assignee === id) return;
@@ -3729,7 +3747,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       var title = st.t + (st.onlyIfMissing && miss.length ? " — " + miss.join(", ") : "");
       cursor = addDays(cursor, days[i]);
       var old = keep ? (keep.filter(function(x){ return x.n === steps.length + 1; })[0] || {}) : {};
-      steps.push({n:steps.length + 1, title:title + " — " + sd.sdCode, who:st.who,
+      steps.push({n:steps.length + 1, title:title + " — " + sd.sdCode, who:sdOwnerOk() ? SD_OWNER : st.who,
                   status:old.status || "open", doneAt:old.doneAt || "", taskId:old.taskId || "",
                   plan:old.plan || "", planManual:!!old.planManual});      /* target dates are set by hand */
     });
@@ -3766,7 +3784,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   }
   function makeSdTask(sd, step){
     return {id:uid("T"), projectId:"", sdId:sd.id, sdStep:step.n, sdCode:sd.sdCode,
-            title:step.title, assignee:isCustFollowUp(step.title) ? "head" : (onLeave(step.who) ? (lightestPresent(step.who) || step.who) : step.who), date:workDay(step.plan || today()),
+            title:step.title, assignee:sdOwnerOk() ? SD_OWNER : step.who, date:workDay(step.plan || today()),
             plannedDate:step.plan ? workDay(step.plan) : "", firstDate:workDay(step.plan || today()), status:"open",
             createdAt:new Date().toISOString(), note:""};
   }
@@ -5254,6 +5272,7 @@ body.cad[data-sec]{--sec:var(--sel)}
         if(!who.length){ warn.textContent = "Pick at least one person."; warn.hidden = false; return; }
         if(!fTitle.value.trim()){ warn.textContent = "Write what the task is."; warn.hidden = false; fTitle.focus(); return; }
         var start = workDay(fStart.value || today()), due = workDay(fDue.value || start);
+        if(String(fProject.value).indexOf("SD:") === 0 && sdOwnerOk()) who = [SD_OWNER];   /* special DB work is Prathamesh's */
         who.forEach(function(id){
           saveTask(Object.assign({id:uid("T"), title:fTitle.value.trim(), assignee:id,
                     date:due, firstDate:due, plannedDate:due, startDate:start, status:"open",
@@ -5375,7 +5394,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     if(String(val).indexOf("SD:") === 0){
       var sd = sdById(val.slice(3));
       var cs = sd ? currentStep(sd) : null;               /* tied to the DB's current step, so finishing it ticks the step */
-      return sd ? Object.assign({projectId:"", sdId:sd.id, sdCode:sd.sdCode}, cs ? {sdStep:cs.n} : {}) : {projectId:""};
+      return sd ? Object.assign({projectId:"", sdId:sd.id, sdCode:sd.sdCode}, cs ? {sdStep:cs.n} : {}, sdOwnerOk() ? {assignee:SD_OWNER} : {}) : {projectId:""};
     }
     return {projectId:val || ""};
   }
@@ -5514,6 +5533,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     setTimeout(function(){ banner(""); }, 6000);
   }
   function sdOwnerPicker(sd, st){
+    if(sdOwnerOk()) return el("span",{class:"chip plain", title:"All special DB tasks are Prathamesh's"},[shortName(SD_OWNER)]);
     var cur = sdHolder(sd, st);
     if(!state.auth) return cur ? shortName(cur) : "—";
     var opts = teamOptions();
@@ -7333,12 +7353,15 @@ body.cad[data-sec]{--sec:var(--sel)}
   }
 
   /* ---------- TEAM ---------- */
+  /* a fresh start for one person's record: finished tasks before this day are not counted */
+  var SCORE_FROM = {prathamesh:"2026-12-02"};
   function monthStats(mk){
     var out = {};
     state.team.forEach(function(m){ out[m.id] = {done:0, onTime:0, updates:0, advances:0, value:0, open:0, todayDue:0, late:0, owned:0, ownedValue:0}; });
     state.tasks.forEach(function(t){
       var s = out[t.assignee]; if(!s) return;
-      if(t.status === "done" && monthKey((t.doneAt||"").slice(0,10)) === mk){
+      if(t.status === "done" && monthKey((t.doneAt||"").slice(0,10)) === mk &&
+         !(SCORE_FROM[t.assignee] && (t.doneOn || (t.doneAt||"").slice(0,10)) < SCORE_FROM[t.assignee])){
         s.done++;
         if(!t.date || (t.doneAt||"").slice(0,10) <= t.date) s.onTime++;
       }
@@ -7401,7 +7424,8 @@ body.cad[data-sec]{--sec:var(--sel)}
       tb.appendChild(el("tr",{},[
         el("td",{},[ el("div",{class:"pname"},[m.name]), el("div",{class:"psub", title:m.role||""},[postOf(m)]) ]),
         el("td",{class:"n"},[String(s.done)]),
-        el("td",{class:"n"},[ s.done ? Math.round(s.onTime/s.done*100) + "%" : "—" ]),
+        el("td",{class:"n", title:SCORE_FROM[m.id] ? "Counted from " + fmtDate(SCORE_FROM[m.id]) : ""},[ s.done ? Math.round(s.onTime/s.done*100) + "%" : "—",
+          SCORE_FROM[m.id] && SCORE_FROM[m.id] > mk + "-01" ? el("div",{class:"psub"},["from " + fmtDate(SCORE_FROM[m.id])]) : null ]),
         el("td",{class:"n"},[String(s.updates)]),
         el("td",{class:"n"},[String(s.advances)]),
         el("td",{class:"n"},[ String(state.checkins.filter(function(c){ return c.person===m.id && monthKey(c.date)===mk; }).length) ]),
