@@ -1514,6 +1514,15 @@ button.calcell:hover{border-color:var(--sel)}
 .coacitem.on, .coacitem:hover{background:color-mix(in srgb, var(--sel) 14%, var(--paper))}
 .cofilter{font-size:12.5px}
 
+
+
+.cad input.sdplan{width:auto; max-width:140px; padding:3px 6px; font-size:12px}
+.cad input.sdplan.empty{border-style:dashed; color:var(--ink3)}
+.cad input.sdplan.late{border-color:var(--crit); color:var(--crit)}
+/* "finished on" date picker for steps and tasks */
+.doneon{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:7px; padding:7px 9px; border-radius:6px;
+  background:color-mix(in srgb, var(--good, #2e8b3e) 9%, var(--paper)); border:1px solid color-mix(in srgb, var(--good, #2e8b3e) 40%, transparent); font-size:12.5px; font-weight:600}
+.doneon input[type=date]{width:auto; padding:3px 6px; font-size:12.5px}
 /* costing: Excel-like cells */
 .xgrid td{position:relative}
 .xgrid td.xsel{background:color-mix(in srgb, #2b7fd4 16%, var(--paper)) !important; box-shadow:inset 0 0 0 1px color-mix(in srgb, #2b7fd4 45%, transparent)}
@@ -2102,7 +2111,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "18 Nov 2026 · costing cells like Excel";
+  var APP_VERSION = "02 Dec 2026 · tick closes task, done date, SD target dates, fresh start";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -2249,7 +2258,8 @@ body.cad[data-sec]{--sec:var(--sel)}
     return saveProject(p, patch);
   }
   /* how: "done" for a normal step, "yes" / "no" to answer a step's question */
-  function completeStep(p, k, how){
+  function completeStep(p, k, how, on){
+    on = on && on <= today() ? on : today();
     if(!hasSteps(p)) return;
     var steps = p.steps.map(function(x){ return Object.assign({}, x); });
     var st = steps.filter(function(x){ return x.k === k; })[0];
@@ -2259,19 +2269,19 @@ body.cad[data-sec]{--sec:var(--sel)}
       st.answer = how;
       var said = st.q + " " + (how === "yes" ? "Yes" : "No");
       if(st.closeOn && st.closeOn === how){
-        st.status = "closed"; st.doneAt = today(); st.plan = st.plan || "";
+        st.status = "closed"; st.doneAt = on; st.plan = st.plan || "";
         steps.forEach(function(x){ if(x.n > st.n && x.status === "open"){ x.status = "skipped"; x.byClose = true; x.plan = ""; } });
         text = "Step " + st.k + " — " + said + ". Enquiry closed.";
         extra = {status:"Dropped", droppedAt:today(), droppedBy:stepActor(p), dropReason:said + " — enquiry closed", dropFrom:p.status || "In Progress"}; closed = true;
       } else if(st.skipOn && st.skipOn === how){
-        st.status = "skipped"; st.doneAt = today();
+        st.status = "skipped"; st.doneAt = on;
         text = "Step " + st.k + " — " + said + ", so this step is not needed: " + st.title;
       } else {
         text = "Step " + st.k + " — " + said;
       }
     } else {
-      st.status = "done"; st.doneAt = today();
-      text = "Step " + st.k + " done — " + st.title;
+      st.status = "done"; st.doneAt = on;
+      text = "Step " + st.k + " done — " + st.title + (on !== today() ? " (finished " + fmtDate(on) + ")" : "");
     }
     if(st.status !== "open" && !closed) planSteps(steps, today());
     commitSteps(p, steps, text, extra);
@@ -2283,7 +2293,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       return;
     }
     linked.filter(function(t){ return closed || t.pStep === st.k; })
-      .forEach(function(t){ saveTask(t, {status:"done", doneAt:now}); });
+      .forEach(function(t){ saveTask(t, {status:"done", doneAt:doneIso(on), doneOn:on}); });
     if(closed) (state.allTasks || state.tasks).filter(function(t){ return t.projectId === p.id && t.status !== "done" && !t.pStep; })
       .forEach(function(t){ removeTask(t); });          /* enquiry closed: the other open tasks close too */
     if(!closed) openPStepTask(p);
@@ -2547,7 +2557,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     if(!hasSteps(p)) return;
     var st = p.steps.filter(function(x){ return x.k === t.pStep; })[0];
     if(!st || st.status !== "open" || (st.q && !st.answer)) return;
-    completeStep(p, st.k, "done");
+    completeStep(p, st.k, "done", t.doneOn);
   }
   /* the step's question still waiting for an answer, if this task carries one */
   function pendingAsk(t){
@@ -2582,9 +2592,13 @@ body.cad[data-sec]{--sec:var(--sel)}
             title: st.status === "open" ? "Mark step done" : "Reopen this step",
             onclick:function(){
               var fp = projById(p.id) || p, fs = (fp.steps || []).filter(function(x){ return x.k === st.k; })[0] || st;
-              if(fs.status === "open") completeStep(fp, st.k, "done"); else reopenStep(fp, st.k);
+              if(fs.status === "open"){ state.stepOnFor = state.stepOnFor === p.id + ":" + st.k ? null : p.id + ":" + st.k; openProject(p.id); return; }
+              reopenStep(fp, st.k);
               openProject(p.id);
             }},["✓"]);
+      var dateRow = (st.status === "open" && !ask && state.stepOnFor === p.id + ":" + st.k)
+        ? doneOnRow("Step finished on", function(on){ state.stepOnFor = null; completeStep(projById(p.id) || p, st.k, "done", on); openProject(p.id); },
+                    function(){ state.stepOnFor = null; openProject(p.id); }) : null;
       var d = pStepDelay(st);
       var stTask = isCur ? state.tasks.filter(function(t){ return t.projectId === p.id && t.pStep === st.k && t.status !== "done"; })[0] : null;
       var giveTo = stTask ? el("select",{style:"width:auto;padding:2px 6px;font-size:11.5px", title:"Give this step to someone else",
@@ -2606,10 +2620,12 @@ body.cad[data-sec]{--sec:var(--sel)}
         st.status === "skipped" ? el("span",{class:"chip nv"},[st.byClose ? "enquiry closed" : "not needed"]) : null,
         st.status === "closed" ? el("span",{class:"chip over"},["enquiry closed " + fmtDate(st.doneAt)]) : null
       ];
+      var askOn = el("input",{type:"date", value:today(), max:today(), title:"Answered / finished on", "aria-label":"Answered on", style:"width:auto;padding:2px 6px;font-size:12px"});
       var askRow = ask ? el("div",{style:"margin-top:7px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"},[
         el("strong",{style:"font-size:13px"},[st.q]),
-        el("button",{class:"btn sm primary", onclick:function(){ completeStep(projById(p.id) || p, st.k, "yes"); openProject(p.id); }},["Yes"]),
-        el("button",{class:"btn sm", onclick:function(){ completeStep(projById(p.id) || p, st.k, "no"); openProject(p.id); }},["No"]),
+        el("button",{class:"btn sm primary", onclick:function(){ completeStep(projById(p.id) || p, st.k, "yes", askOn.value); openProject(p.id); }},["Yes"]),
+        el("button",{class:"btn sm", onclick:function(){ completeStep(projById(p.id) || p, st.k, "no", askOn.value); openProject(p.id); }},["No"]),
+        el("span",{class:"muted", style:"font-size:11.5px"},["on"]), askOn,
         el("span",{class:"muted", style:"font-size:11.5px"},[decisionHint(st)])
       ]) : null;
       list.appendChild(el("div",{class:"task" + (st.status !== "open" ? " done" : "")},[
@@ -2617,7 +2633,7 @@ body.cad[data-sec]{--sec:var(--sel)}
         el("div",{class:"taskmain"},[
           el("div",{class:"tt"},[st.k + ". " + st.title]),
           el("div",{class:"tmeta"}, chips),
-          askRow
+          askRow, dateRow
         ])
       ]));
     });
@@ -2625,7 +2641,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       el("h4",{},["Process steps — " + projStepPct(p) + "% done" + (cur ? " · now at step " + cur.k : "")]),
       list,
       el("p",{class:"muted", style:"font-size:12px;margin:8px 0 0"},[
-        "Ticking a step closes its task and puts the next step into the owner's plan for the day. " +
+        "Ticking a step asks the date it was finished, then closes its task and puts the next step into the owner's plan. " +
         "A step with a question asks Yes / No first. Tick a finished step again to reopen it."])
     ]);
   }
@@ -3457,6 +3473,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       state.canWrite = true;
       state.writeChecked = true;
       render();
+      if(state.ready){ try { reconcileSdbs(); freshStart(); } catch(e){} }      /* data came in before write access was confirmed */
       return ref.delete();
     }).catch(function(e){
       state.writeChecked = true;
@@ -3477,7 +3494,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       state.ready = true;
       state.diag.loaded = state.projects.length + " projects, " + state.tasks.length + " tasks";
       render();
-      if(state.projects.length){ banner(""); ensureCustomers(); ensureProjectSteps(); reconcileSdbs(); rollForward(); computePriority(); ensureFlowAllotment(); ensureDailyBalance(); maybeBuildDailyPlan(); }
+      if(state.projects.length){ banner(""); ensureCustomers(); ensureProjectSteps(); reconcileSdbs(); freshStart(); rollForward(); computePriority(); ensureFlowAllotment(); ensureDailyBalance(); maybeBuildDailyPlan(); }
       else {
         banner("Connected, but the project list came back empty" + (state.diag.err ? " (" + state.diag.err + ")" : "") + ".",
                "Load again", function(){ loadOnce(db); });
@@ -3714,9 +3731,18 @@ body.cad[data-sec]{--sec:var(--sel)}
       var old = keep ? (keep.filter(function(x){ return x.n === steps.length + 1; })[0] || {}) : {};
       steps.push({n:steps.length + 1, title:title + " — " + sd.sdCode, who:st.who,
                   status:old.status || "open", doneAt:old.doneAt || "", taskId:old.taskId || "",
-                  plan:old.plan || cursor});
+                  plan:old.plan || "", planManual:!!old.planManual});      /* target dates are set by hand */
     });
     return steps;
+  }
+  /* a step's target date, typed in by hand; the open task for the step follows it */
+  function sdSetPlan(sd, n, pd){
+    sd = sdById(sd.id) || sd;
+    var steps = (sd.steps || []).map(function(x){ return Object.assign({}, x); });
+    steps.forEach(function(x){ if(x.n === n){ x.plan = pd; x.planManual = !!pd; } });
+    saveSd(sd, {steps:steps});
+    (state.allTasks || state.tasks).filter(function(t){ return t.sdId === sd.id && +t.sdStep === n && t.status !== "done"; })
+      .forEach(function(t){ saveTask(t, {date:pd || workToday(), plannedDate:pd || ""}); });
   }
   function currentStep(sd){
     var list = sd.steps || [];
@@ -3764,15 +3790,27 @@ body.cad[data-sec]{--sec:var(--sel)}
     var sd = sdById(t.sdId);
     if(!sd || isDropped(sd) || !taskOfThisOrder(sd, t)) return;
     var steps = (sd.steps || []).map(function(x){ return Object.assign({}, x); });
+    /* a task given for the DB by hand (no step number) finishes the DB's current step */
+    var stepN = t.sdStep;
+    if(stepN == null || stepN === "" || !steps.some(function(x){ return x.n === +stepN; })){
+      var cur = currentStep(sd); if(!cur) return;
+      stepN = cur.n;
+      t.sdStep = stepN; saveTask(t, {sdStep:stepN});
+    }
+    stepN = +stepN;
     var found = false;
     steps.forEach(function(x){
-      if(x.n === t.sdStep && x.status !== "done"){ x.status = "done"; x.doneAt = today(); x.doneBy = t.assignee || state.who; found = true; }
+      if(x.n === stepN && x.status !== "done"){ x.status = "done"; x.doneAt = t.doneOn || today(); x.doneBy = t.assignee || state.who; found = true; }
     });
     if(!found) return;
     sd.steps = steps;
-    saveSd(sd, Object.assign({steps:steps}, isFollowUpStep(sd, t.sdStep) ? dataReceivedPatch(sd) : {}));
+    saveSd(sd, Object.assign({steps:steps}, isFollowUpStep(sd, stepN) ? dataReceivedPatch(sd) : {}));
+    /* the step is finished: any other open task for the same step closes with it */
+    var now = new Date().toISOString();
+    (state.allTasks || state.tasks).filter(function(x){ return x.id !== t.id && x.sdId === sd.id && +x.sdStep === stepN && x.status !== "done"; })
+      .forEach(function(x){ saveTask(x, {status:"done", doneAt:now, closedWith:t.id}); });
     var next = currentStep(sd);
-    if(next) saveTask(makeSdTask(sd, next));
+    if(next && !(state.allTasks || state.tasks).some(function(x){ return x.sdId === sd.id && +x.sdStep === next.n && x.status !== "done"; })) saveTask(makeSdTask(sd, next));
   }
   /* the "follow up the customer for missing data" step: once it is done the
      customer data (CAD / GA drawing / BOM) counts as received */
@@ -3789,10 +3827,15 @@ body.cad[data-sec]{--sec:var(--sel)}
      finished follow-up step means the customer data is complete */
   /* a task belongs to this order of the DB only if it was made after the order
      was loaded — tasks from an earlier order of the same SD code never tick it */
+  /* a task belongs to this order unless it was made well before the order started
+     (a date-only start is the local day; tasks of an old order are detached at upload) */
   function taskOfThisOrder(sd, t){
     var start = sd.startedAt || sd.startDate || sd.createdAt || "";
-    if(!start) return true;
-    return String(t.createdAt || "") >= (start.length > 10 ? start : start + "T00:00:00");
+    if(!start || !t.createdAt) return true;
+    var st = start.length > 10 ? Date.parse(start) : (parseISO(start.slice(0, 10)) || new Date(NaN)).getTime();
+    var ct = Date.parse(t.createdAt);
+    if(!isFinite(st) || !isFinite(ct)) return true;
+    return ct >= st - 36 * 3600000;
   }
   /* the same SD code twice in one month: keep one (the one with more work done,
      else the newer), add the quantities if both came from the same file */
@@ -3829,7 +3872,7 @@ body.cad[data-sec]{--sec:var(--sel)}
           x.status = "open"; x.doneAt = ""; changed = true; return;
         }
         if(x.status === "done") return;
-        var doneTask = state.tasks.filter(function(t){ return t.sdId === sd.id && t.sdStep === x.n && t.status === "done" && taskOfThisOrder(sd, t); })[0];
+        var doneTask = (state.allTasks || state.tasks).filter(function(t){ return t.sdId === sd.id && +t.sdStep === x.n && t.status === "done" && taskOfThisOrder(sd, t); })[0];
         if(doneTask){ x.status = "done"; x.doneAt = (doneTask.doneAt || "").slice(0,10) || today(); x.doneBy = doneTask.assignee || ""; changed = true; }
       });
       var tmp = Object.assign({}, sd, {steps:steps});
@@ -3839,6 +3882,10 @@ body.cad[data-sec]{--sec:var(--sel)}
       saveSd(sd, Object.assign(changed ? {steps:steps} : {}, dataPatch));
       if(changed){ var nx = currentStep(sd); if(nx) openStepTask(sd); }
     });
+    /* DB tasks given by hand and finished before this fix: apply each once to its DB */
+    var cut = new Date(Date.now() - 45 * 86400000).toISOString();
+    (state.allTasks || state.tasks).filter(function(t){ return t.sdId && t.status === "done" && (t.sdStep == null || t.sdStep === "") && !t.sdApplied && String(t.doneAt || "") >= cut; })
+      .forEach(function(t){ sdStepDone(t); saveTask(t, {sdApplied:true}); });
   }
 
   /* read the monthly order workbook the customer schedule is prepared in */
@@ -3961,6 +4008,38 @@ body.cad[data-sec]{--sec:var(--sel)}
       })});
     });
   }
+  /* one fresh start for everybody: nothing that was open before this day counts as late */
+  var FRESH_ID = "2026-12-02";
+  function freshStart(){
+    if(state.freshChecked || !state.db || !state.canWrite || !state.ready) return;
+    state.freshChecked = true;
+    state.db.doc("config/fresh").get().then(function(sn){
+      if(sn.exists && sn.data() && sn.data().id === FRESH_ID) return;
+      var t0 = today(), w0 = workToday(), moved = 0;
+      (state.allTasks || state.tasks).forEach(function(t){
+        if(t.status === "done") return;
+        var patch = {};
+        if(t.date && t.date < t0){ patch.date = w0; patch.rolled = 0; }
+        if(t.firstDate && t.firstDate < t0) patch.firstDate = w0;
+        if(t.plannedDate && t.plannedDate < t0) patch.plannedDate = "";
+        if(t.sdId){ patch.plannedDate = ""; if(!patch.date && t.date !== w0) patch.date = w0; }
+        if(Object.keys(patch).length){ saveTask(t, patch); moved++; }
+      });
+      state.projects.forEach(function(p){
+        if(!hasSteps(p) || !isActive(p)) return;
+        if(!p.steps.some(function(st){ return st.status === "open" && st.plan && st.plan < t0; })) return;
+        var steps = p.steps.map(function(x){ return Object.assign({}, x); });
+        planSteps(steps, t0);
+        saveProject(p, {steps:steps});
+      });
+      state.sdbs.forEach(function(sd){                         /* special DB target dates are now set by hand */
+        if(!(sd.steps || []).some(function(st){ return st.status !== "done" && st.plan && !st.planManual; })) return;
+        saveSd(sd, {steps:(sd.steps || []).map(function(x){ var y = Object.assign({}, x); if(y.status !== "done" && !y.planManual) y.plan = ""; return y; })});
+      });
+      state.db.doc("config/fresh").set({id:FRESH_ID, at:new Date().toISOString(), by:state.who || "", tasks:moved}).catch(onWriteErr);
+      render();
+    }).catch(function(){ state.freshChecked = false; });
+  }
   function rollForward(){
     if(!state.db || !state.canWrite) return 0;
     if(!state.offFixed && state.projects.length){ state.offFixed = true; try { fixOffDayPlans(); } catch(e){} }
@@ -4051,7 +4130,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   }
   /* closing the day: one update per task, done / not-finished reason, project log, check-in.
      rows: [{task, done, note, why, ask, ans, posted}] */
-  function submitEod(person, rows, summaryText){
+  function submitEod(person, rows, summaryText, alreadyDone){
     var touched = 0, stamp = new Date().toISOString();
     function withUpdate(t, entry){
       /* one entry per task per day: a second submit the same day replaces it */
@@ -4061,7 +4140,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     }
     rows.forEach(function(r){
       var n = String(r.note || "").trim();
-      r.task.updates = withUpdate(r.task, r.done ? {t:n, s:"done"} : {t:n, s:"pending", r:r.why});
+      r.task.updates = withUpdate(r.task, r.done ? {t:n, s:"done"} : (r.why ? {t:n, s:"pending", r:r.why} : {t:n, s:"pending"}));
       saveTask(r.task, {updates:r.task.updates});
       if(r.done && r.ask){
         /* ticking a question step means it was answered; a "Yes" that needs
@@ -4072,7 +4151,7 @@ body.cad[data-sec]{--sec:var(--sel)}
         touched++;
       }
       else if(r.done){ saveTask(r.task, {status:"done", doneAt:new Date().toISOString(), note:n, miss:null}); touched++; }
-      else {
+      else if(r.why){
         var misses = (r.task.misses||[]).map(function(x){ return Object.assign({}, x); });
         misses.unshift({d:today(), reason:r.why, note:n, by:person});
         saveTask(r.task, {note:n, miss:{d:today(), reason:r.why, note:n, by:person}, misses:misses.slice(0,20)});
@@ -4095,7 +4174,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     });
     state.histFor = null;
     saveCheckin({id:person + "-" + today(), person:person, date:today(), summary:String(summaryText || "").trim(),
-                 closed:touched, pending:rows.length - touched, submittedAt:new Date().toISOString()});
+                 closed:touched + (+alreadyDone || 0), pending:rows.length - touched, submittedAt:new Date().toISOString()});
     return touched;
   }
   /* ---------- end of day inside Today's Work ----------
@@ -4114,7 +4193,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   }
   function eodItem(t){
     var st = eodStage(t.assignee);
-    if(!st.items[t.id]) st.items[t.id] = {done:false, why:(t.miss && t.miss.reason) || "", ans:""};
+    if(!st.items[t.id]) st.items[t.id] = {done:false, why:"", ans:""};
     return st.items[t.id];
   }
   function keepEodStage(person){
@@ -4132,10 +4211,56 @@ body.cad[data-sec]{--sec:var(--sel)}
   }
   function canTickInline(t){ return t.status !== "done" && t.assignee === state.who; }
   /* the reason / Yes-No line under one of my own open tasks */
+  /* finish one task straight away (from a tick); "on" = the day it was really done */
+  function doneIso(on){ return !on || on === today() ? new Date().toISOString() : new Date(on + "T12:00:00").toISOString(); }
+  function finishTask(t, on){
+    on = on || today();
+    if(pendingAsk(t)){ state.askFor = t.id; state.askOn = on; render(); return false; }   /* a Yes / No step answers first */
+    var note = todayNote(t), stamp = new Date().toISOString();
+    var ups = (t.updates || []).filter(function(x){ return x.d !== on; }).map(function(x){ return Object.assign({}, x); });
+    ups.unshift({d:on, at:stamp, by:state.who, t:note, s:"done"});
+    saveTask(t, {updates:ups.slice(0, 40), status:"done", doneAt:doneIso(on), doneOn:on, doneBy:state.who, miss:null});
+    var pr = projById(t.projectId);
+    if(pr && note && !t.pStep){
+      var lg = (pr.log || []).map(function(x){ return Object.assign({}, x); });
+      lg.unshift({d:on, by:t.assignee || state.who, t:"Done — " + t.title + (note ? " · " + note : ""), stage:pr.stage || "", status:pr.status || ""});
+      saveProject(pr, {log:lg.slice(0, 40)});
+    }
+    var undoAt = new Date().toISOString();
+    banner("✓ Done: " + t.title.slice(0, 70) + (on !== today() ? " (on " + fmtDate(on) + ")" : ""), "Undo", function(){
+      banner("");
+      saveTask(t, {status:"open", doneAt:"", doneOn:"", doneBy:""});
+      var pp = projById(t.projectId);
+      if(t.pStep && pp && hasSteps(pp)){
+        (state.allTasks || state.tasks).filter(function(x){ return x.projectId === pp.id && x.id !== t.id && x.status !== "done" && x.pStep && String(x.createdAt || "") >= undoAt; })
+          .forEach(function(x){ removeTask(x); });
+        var ps = pp.steps.filter(function(x){ return x.k === t.pStep; })[0]; if(ps && ps.status !== "open") reopenStep(pp, t.pStep);
+      }
+      var sdx = t.sdId ? sdById(t.sdId) : null;
+      if(sdx && t.sdStep != null){
+        var steps = (sdx.steps || []).map(function(x){ return Object.assign({}, x); });
+        steps.forEach(function(x){ if(x.n === +t.sdStep){ x.status = "open"; x.doneAt = ""; x.doneBy = ""; } });
+        saveSd(sdx, {steps:steps});
+        (state.allTasks || state.tasks).filter(function(x){ return x.sdId === sdx.id && x.id !== t.id && x.status !== "done" && String(x.createdAt || "") >= undoAt; })
+          .forEach(function(x){ removeTask(x); });
+      }
+    });
+    clearTimeout(finishTask._t); finishTask._t = setTimeout(function(){ banner(""); }, 6000);
+    return true;
+  }
+  /* a small "done on" date picker shown before a step or task is closed from the Projects tab */
+  function doneOnRow(label, onOk, onCancel){
+    var d = el("input",{type:"date", value:today(), max:today(), "aria-label":"Completed on"});
+    return el("div",{class:"doneon"},[
+      el("span",{},[label || "Completed on"]), d,
+      el("button",{class:"btn sm primary", type:"button", onclick:function(){ var v = d.value && d.value <= today() ? d.value : today(); onOk(v); }},["Mark done"]),
+      el("button",{class:"btn sm ghost", type:"button", onclick:onCancel},["Cancel"])
+    ]);
+  }
   function eodLine(t){
     var it = eodItem(t), ask = pendingAsk(t);
-    var line = el("div",{class:"eodline" + (it.done ? " is-done" : "")});
-    if(it.done){
+    var line = el("div",{class:"eodline"});
+    if(false){
       line.appendChild(el("span",{class:"eodok"},["✓ Done today — closes when you submit end of day"]));
       if(ask){
         var ans = el("select",{class:"eodsel" + (!it.ans ? " need" : ""), "aria-label":ask.q, onchange:function(){
@@ -4147,11 +4272,11 @@ body.cad[data-sec]{--sec:var(--sel)}
         line.appendChild(ans);
       }
     } else {
-      var why = el("select",{class:"eodsel" + (!it.why ? " need" : ""), "aria-label":"Reason if not finished today", onchange:function(){
+      var why = el("select",{class:"eodsel", "aria-label":"Reason if not finished today (optional)", onchange:function(){
         it.why = why.value; keepEodStage(t.assignee); render(); }},
-        [el("option",{value:""},["Not finished? Pick the reason"])].concat(
+        [el("option",{value:""},["Reason (optional)"])].concat(
           REASONS.map(function(r){ return el("option",{value:r, selected:it.why === r ? "selected" : null},[r]); })));
-      line.appendChild(el("span",{class:"eodlab"},["If not finished today:"]));
+      line.appendChild(el("span",{class:"eodlab"},["Not finished today?"]));
       line.appendChild(why);
     }
     return line;
@@ -4162,9 +4287,9 @@ body.cad[data-sec]{--sec:var(--sel)}
     var doneToday = state.tasks.filter(function(t){ return t.assignee === person && t.status === "done" && (t.doneAt||"").slice(0,10) === today(); });
     var st = eodStage(person), c = checkinOf(person, today());
     var items = open.map(function(t){ return {t:t, it:eodItem(t), ask:pendingAsk(t)}; });
-    var ticked = items.filter(function(x){ return x.it.done; });
-    var needWhy = items.filter(function(x){ return !x.it.done && !x.it.why; });
-    var needAns = items.filter(function(x){ return x.it.done && x.ask && !x.it.ans; });
+    items.forEach(function(x){ x.it.done = false; });          /* ticks now close the task at once */
+    var withWhy = items.filter(function(x){ return x.it.why; });
+    var needWhy = [], needAns = [];
     var summary = el("textarea",{placeholder:"Day summary — problems, help needed, plan for tomorrow", rows:"2"});
     summary.value = st.summary || (c && c.summary) || "";
     summary.addEventListener("input", function(){ st.summary = summary.value; keepEodStage(person); });
@@ -4182,12 +4307,12 @@ body.cad[data-sec]{--sec:var(--sel)}
         warn.textContent = "Please give the reason for the " + needWhy.length + " task" + (needWhy.length === 1 ? "" : "s") + " not finished today.";
         warn.hidden = false; jump(needWhy[0]); return;
       }
-      var n = submitEod(person, items.map(function(x){
+      submitEod(person, items.map(function(x){
         var posted = todayNote(x.t);
-        return {task:x.t, done:x.it.done, note:posted, why:x.it.why, ask:x.ask, ans:x.it.ans, posted:posted};
-      }), summary.value);
+        return {task:x.t, done:false, note:posted, why:x.it.why, ask:x.ask, ans:"", posted:posted};
+      }), summary.value, doneToday.length);
       clearEodStage(person);
-      banner("End of day submitted — " + n + " closed, " + (items.length - n) + " carried to the next working day.");
+      banner("End of day submitted — " + doneToday.length + " finished today, " + items.length + " carried to the next working day.");
       setTimeout(function(){ banner(""); }, 7000);
       render();
     }},[c ? "Submit end of day again" : "Submit end of day"]);
@@ -4195,15 +4320,13 @@ body.cad[data-sec]{--sec:var(--sel)}
       el("div",{class:"eodhead"},[
         el("h3",{},["End of day" + (isLead(state.who) && person === state.who ? " — my own tasks" : "")]),
         el("div",{class:"eodcounts"},[
-          el("span",{class:"chip today"},[ticked.length + " ticked done"]),
-          el("span",{class:"chip" + (needWhy.length ? " over" : " plain")},[needWhy.length ? needWhy.length + " need a reason" : "every open task has a status"]),
-          needAns.length ? el("span",{class:"chip over"},[needAns.length + " need Yes / No"]) : null,
-          doneToday.length ? el("span",{class:"chip plain"},[doneToday.length + " already finished today"]) : null,
+          el("span",{class:"chip today"},[doneToday.length + " finished today"]),
+          el("span",{class:"chip plain"},[items.length + " still open" + (withWhy.length ? " · " + withWhy.length + " with a reason" : "")]),
           c ? el("span",{class:"chip today", title:c.summary || ""},["submitted " + new Date(c.submittedAt || Date.now()).toLocaleTimeString("en-IN", {hour:"2-digit", minute:"2-digit"})]) : null
         ])
       ]),
-      el("p",{class:"eodhint"},["Tick each task you finished in the list above. For anything not finished, pick the reason under it. " +
-        "Then press Submit end of day — ticks are saved only when you submit."]),
+      el("p",{class:"eodhint"},["Tick a task as soon as it is finished — it closes at once and leaves the list. " +
+        "For anything not finished you may pick a reason (optional), then press Submit end of day."]),
       summary, warn,
       el("div",{class:"eodbtns"},[ btn,
         isLead(state.who) ? el("button",{class:"btn ghost", type:"button", onclick:function(){ openEod((state.team[0]||{}).id); }},["Close a team member's day"]) : null ])
@@ -4227,8 +4350,8 @@ body.cad[data-sec]{--sec:var(--sel)}
       var note = el("input",{type:"text", placeholder:"What happened today? (goes into the project history)"});
       var posted = todayNote(t);
       if(posted) note.value = posted;
-      var why = el("select",{},[el("option",{value:""},["Not finished — pick the reason"])].concat(
-        REASONS.map(function(r){ return el("option",{value:r, selected:(t.miss&&t.miss.reason===r)?"selected":null},[r]); })));
+      var why = el("select",{},[el("option",{value:""},["Not finished — reason (optional)"])].concat(
+        REASONS.map(function(r){ return el("option",{value:r},[r]); })));
       var whyBox = el("div",{style:"margin-top:6px"},[why]);
       var askSt = pendingAsk(t);
       var ans = askSt ? el("select",{},[el("option",{value:""},[askSt.q + " — pick Yes or No"]),
@@ -4279,7 +4402,7 @@ body.cad[data-sec]{--sec:var(--sel)}
           unanswered[0].ans.focus();
           return;
         }
-        var missing = rows.filter(function(r){ return !r.cb.checked && !r.why.value; });
+        var missing = [];
         if(missing.length){
           warn.textContent = "Please give the reason for the " + missing.length + " task" + (missing.length===1?"":"s") + " not finished today.";
           warn.hidden = false;
@@ -4696,7 +4819,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       el("button",{class:"btn sm" + (isLead(who) ? " primary" : ""), onclick:function(){ if(isLead(who)) openAssignForm(); else openTaskForm(); }},
         [isLead(who) ? "+ Give a task" : "+ Add task"])
     ]));
-    var list = open.concat(doneToday).sort(function(a,b){
+    var list = open.slice().sort(function(a,b){
       if((a.status==="done") !== (b.status==="done")) return a.status==="done" ? 1 : -1;
       var da = dayDiff(a.date, today()), db2 = dayDiff(b.date, today());
       if(da !== db2) return da - db2;
@@ -4909,18 +5032,20 @@ body.cad[data-sec]{--sec:var(--sel)}
     if(open) box.appendChild(el("ul",{class:"thist"}, u.slice(1).map(function(x){ return el("li",{}, updLine(x)); })));
     return box;
   }
-  function taskRow(t){
+  function taskRow(t, opts){
+    if(typeof opts !== "object") opts = null;
     var p = projById(t.projectId);
     var row = el("div",{class:"task" + (t.status === "done" ? " done" : (p && /^P[123]$/.test(p._band||"") ? " b-" + p._band : "")) +
                          (isUnseenForMe(t) ? " is-new" : ""), "data-tid":t.id});
-    /* my own open tasks are ticked here; they close when I submit end of day */
+    /* ticking an open task closes it at once (in the Projects tab it first asks the date) */
+    var canTick = t.status !== "done" && (canTickInline(t) || (opts && opts.askDate && (isLead(state.who) || state.team.some(function(m){ return m.id === state.who; }))));
     var inl = canTickInline(t) && !isOffDay(today()) ? eodItem(t) : null;
-    if(inl && inl.done) row.className += " staged";
-    row.appendChild(inl
-      ? el("button",{class:"tick" + (inl.done ? " on" : ""), "aria-pressed":inl.done ? "true" : "false",
-          "aria-label": inl.done ? "Untick — not done today" : "Tick — done today",
-          title: inl.done ? "Ticked done — click to untick. Saved when you submit end of day." : "Tick when finished today",
-          onclick:function(){ inl.done = !inl.done; keepEodStage(t.assignee); render(); }},[inl.done ? "✓" : ""])
+    row.appendChild(canTick
+      ? el("button",{class:"tick", "aria-label":"Mark this task done", title:opts && opts.askDate ? "Mark done — pick the date it was finished" : "Mark done — it closes and leaves the list",
+          onclick:function(){
+            if(opts && opts.askDate){ state.doneOnFor = state.doneOnFor === t.id ? null : t.id; if(opts.after) opts.after(); else render(); return; }
+            row.classList.add("completing"); setTimeout(function(){ finishTask(t); }, 220);
+          }},[""])
       : t.status === "done"
       ? el("button",{class:"tick", "aria-label":"Reopen this task", title:"Finished — click to reopen",
           onclick:function(){ state.reopen = (state.reopen === t.id) ? null : t.id; render(); }},["✓"])
@@ -4958,11 +5083,15 @@ body.cad[data-sec]{--sec:var(--sel)}
     ]);
     row.appendChild(el("div",{class:"taskmain"},[ el("div",{class:"tt"},[t.title]), meta, lastUpdateBlock(t), inl ? eodLine(t) : null ]));
     var askSt = (state.askFor === t.id) ? pendingAsk(t) : null;
-    if(askSt && p){
+    if(state.doneOnFor === t.id && t.status !== "done" && !askSt){
+      row.appendChild(doneOnRow("Finished on", function(on){ state.doneOnFor = null; if(finishTask(t, on) !== false && opts && opts.after) opts.after(); },
+        function(){ state.doneOnFor = null; if(opts && opts.after) opts.after(); else render(); }));
+    } else if(askSt && p){
+      var aon = state.askOn || today();
       row.appendChild(el("div",{class:"taskact"},[
         el("span",{style:"font-size:12.5px;font-weight:600"},[askSt.q]),
-        el("button",{class:"btn sm primary", onclick:function(){ state.askFor = null; completeStep(projById(p.id) || p, askSt.k, "yes"); }},["Yes"]),
-        el("button",{class:"btn sm", onclick:function(){ state.askFor = null; completeStep(projById(p.id) || p, askSt.k, "no"); }},["No"]),
+        el("button",{class:"btn sm primary", onclick:function(){ state.askFor = null; completeStep(projById(p.id) || p, askSt.k, "yes", aon); }},["Yes"]),
+        el("button",{class:"btn sm", onclick:function(){ state.askFor = null; completeStep(projById(p.id) || p, askSt.k, "no", aon); }},["No"]),
         el("button",{class:"btn sm ghost", onclick:function(){ state.askFor = null; render(); }},["Cancel"])
       ]));
     } else if(state.reopen === t.id){
@@ -5019,7 +5148,7 @@ body.cad[data-sec]{--sec:var(--sel)}
                           : " · sent up by Manish sir for final approval or when the customer is not responding")
                         : "Nothing waiting for you."])
     ]));
-    if(mineOpen.length || mineDone.length) mineOpen.concat(mineDone).forEach(function(t){ card.appendChild(taskRow(t)); });
+    mineOpen.forEach(function(t){ card.appendChild(taskRow(t)); });
     return el("section",{class:"block"},[card]);
   }
 
@@ -5245,7 +5374,8 @@ body.cad[data-sec]{--sec:var(--sel)}
   function taskTargetFields(val){
     if(String(val).indexOf("SD:") === 0){
       var sd = sdById(val.slice(3));
-      return sd ? {projectId:"", sdId:sd.id, sdCode:sd.sdCode} : {projectId:""};
+      var cs = sd ? currentStep(sd) : null;               /* tied to the DB's current step, so finishing it ticks the step */
+      return sd ? Object.assign({projectId:"", sdId:sd.id, sdCode:sd.sdCode}, cs ? {sdStep:cs.n} : {}) : {projectId:""};
     }
     return {projectId:val || ""};
   }
@@ -5730,10 +5860,12 @@ body.cad[data-sec]{--sec:var(--sel)}
               el("div",{class:"psub", style:"margin-top:3px"},[(sd.steps||[]).filter(function(x){return x.status==="done";}).length + " of " + (sd.steps||[]).length + " done"]) ]),
           el("td",{},[ st ? el("div",{style:"font-size:12.5px"},[st.title.replace(" — " + sd.sdCode, "")])
                           : el("span",{class:"chip today"},["all steps done"]) ]),
-          el("td",{},[ st && st.plan
-              ? el("span",{class:"chip " + (dayDiff(today(), st.plan) > 0 ? "over" : (dayDiff(st.plan, today()) <= 1 ? "p2" : "plain"))},
-                  [fmtDate(st.plan)])
-              : el("span",{class:"muted"},["—"]) ]),
+          el("td",{},[ st ? (function(){
+              var di = el("input",{type:"date", value:st.plan || "", class:"sdplan" + (st.plan && dayDiff(today(), st.plan) > 0 ? " late" : "") + (st.plan ? "" : " empty"),
+                title:"Target date for this step — set by hand", "aria-label":"Target date for " + sd.sdCode});
+              di.addEventListener("click", function(e){ e.stopPropagation(); });
+              di.addEventListener("change", function(e){ e.stopPropagation(); var pd = di.value ? workDay(di.value) : ""; sdSetPlan(sd, st.n, pd); });
+              return di; })() : el("span",{class:"muted"},["—"]) ]),
           el("td",{},[ st ? sdOwnerPicker(sd, st) : "—" ])
         ].concat(isRep ? [el("td",{},[ el("button",{class:"btn sm jcbtn", title:"Download the DB job card (F-PRD-16-R1) filled with this SD code, description and order qty",
             onclick:function(e){ e.stopPropagation(); downloadJobCard(sd); }},["⤓ Job card"]) ])] : [])));
@@ -6380,31 +6512,39 @@ body.cad[data-sec]{--sec:var(--sel)}
       }},["Save data status"])
     ]));
 
+    /* tick or untick one step; "on" = the day it was finished */
+    function sdTickStep(st, on){
+      sd = sdById(sd.id) || sd;                       /* live copy, not the one the panel opened with */
+      var cur = (sd.steps || []).filter(function(x){ return x.n === st.n; })[0] || st;
+      var steps = (sd.steps || []).map(function(x){ return Object.assign({}, x); });
+      var openNext = cur.status !== "done";
+      steps.forEach(function(x){
+        if(x.n === st.n){ x.status = openNext ? "done" : "open"; x.doneAt = openNext ? on : ""; x.doneBy = openNext ? state.who : ""; }
+      });
+      sd.steps = steps;
+      saveSd(sd, Object.assign({steps:steps}, (openNext && isFollowUpStep(sd, st.n)) ? dataReceivedPatch(sd) : {}));
+      /* close the matching task, then hand out the next one */
+      state.tasks.filter(function(t){ return t.sdId === sd.id && t.sdStep === st.n; }).forEach(function(t){
+        if(openNext && t.status !== "done") saveTask(t, {status:"done", doneAt:doneIso(on), doneOn:on});
+      });
+      var next = currentStep(sd);
+      if(openNext && next) openStepTask(sd);
+      openSd(sd.id);
+    }
     /* steps */
     var stepList = el("div",{class:"card"});
     (sd.steps || []).forEach(function(st){
       var isCurrent = currentStep(sd) && currentStep(sd).n === st.n;
       stepList.appendChild(el("div",{class:"task" + (st.status === "done" ? " done" : "")},[
-        el("button",{class:"tick", "aria-label":"Mark step done", onclick:function(){
-          sd = sdById(sd.id) || sd;                       /* live copy, not the one the panel opened with */
-          var cur = (sd.steps || []).filter(function(x){ return x.n === st.n; })[0] || st;
-          var steps = (sd.steps || []).map(function(x){ return Object.assign({}, x); });
-          var openNext = cur.status !== "done";
-          steps.forEach(function(x){
-            if(x.n === st.n){ x.status = openNext ? "done" : "open"; x.doneAt = openNext ? today() : ""; x.doneBy = openNext ? state.who : ""; }
-          });
-          sd.steps = steps;
-          saveSd(sd, Object.assign({steps:steps}, (openNext && isFollowUpStep(sd, st.n)) ? dataReceivedPatch(sd) : {}));
-          /* close the matching task, then hand out the next one */
-          state.tasks.filter(function(t){ return t.sdId === sd.id && t.sdStep === st.n; }).forEach(function(t){
-            if(openNext && t.status !== "done") saveTask(t, {status:"done", doneAt:new Date().toISOString()});
-          });
-          var next = currentStep(sd);
-          if(openNext && next) openStepTask(sd);
-          openSd(sd.id);
+        el("button",{class:"tick", "aria-label":st.status === "done" ? "Reopen this step" : "Mark step done", onclick:function(){
+          var live = sdById(sd.id) || sd, c0 = (live.steps || []).filter(function(x){ return x.n === st.n; })[0] || st;
+          if(c0.status !== "done"){ state.sdStepOnFor = state.sdStepOnFor === sd.id + ":" + st.n ? null : sd.id + ":" + st.n; openSd(sd.id); return; }
+          sdTickStep(st, today());
         }},["✓"]),
         el("div",{class:"taskmain"},[
           el("div",{class:"tt"},[st.n + ". " + st.title.replace(" — " + sd.sdCode, "")]),
+          (st.status !== "done" && state.sdStepOnFor === sd.id + ":" + st.n)
+            ? doneOnRow("Step finished on", function(on){ state.sdStepOnFor = null; sdTickStep(st, on); }, function(){ state.sdStepOnFor = null; openSd(sd.id); }) : null,
           el("div",{class:"tmeta"},[
             el("span",{class:"chip"},[shortName(st.who)]),
             isCurrent ? el("span",{class:"chip p1"},["current step"]) : null,
@@ -6418,12 +6558,9 @@ body.cad[data-sec]{--sec:var(--sel)}
               var pd = e.target.value ? workDay(e.target.value) : "";
               if(pd !== e.target.value) e.target.value = pd;      /* Saturday → next working day */
               var steps = (sd.steps || []).map(function(x){ return Object.assign({}, x); });
-              steps.forEach(function(x){ if(x.n === st.n) x.plan = pd; });
-              saveSd(sd, {steps:steps});
-              state.tasks.filter(function(t){ return t.sdId === sd.id && t.sdStep === st.n && t.status !== "done"; })
-                .forEach(function(t){ saveTask(t, {date:pd, plannedDate:pd}); });
+              sdSetPlan(sd, st.n, pd);
             }}),
-            el("span",{class:"muted", style:"font-size:11.5px"},["planned date"])
+            el("span",{class:"muted", style:"font-size:11.5px"},[st.plan ? "target date" : "set the target date"])
           ])
         ])
       ]));
@@ -7100,7 +7237,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       .sort(function(a,b){ return (a.status==="done"?1:0)-(b.status==="done"?1:0) || a.date.localeCompare(b.date); });
     body.appendChild(el("div",{class:"dsec"},[
       el("h4",{},["Tasks (" + ptasks.filter(function(t){return t.status!=="done";}).length + " open)"]),
-      ptasks.length ? el("div",{class:"card"}, ptasks.slice(0,10).map(taskRow)) : el("p",{class:"muted", style:"font-size:13px"},["No task yet."])
+      ptasks.length ? el("div",{class:"card"}, ptasks.slice(0,10).map(function(t){ return taskRow(t, {askDate:true, after:function(){ openProject(p.id); }}); })) : el("p",{class:"muted", style:"font-size:13px"},["No task yet."])
     ]));
 
     /* history */
