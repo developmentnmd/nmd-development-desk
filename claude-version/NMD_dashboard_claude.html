@@ -1604,6 +1604,28 @@ button.calcell:hover{border-color:var(--sel)}
 .fcrt .fcx .btn{padding:2px 6px}
 .fcrt .fcmn{width:30%}
 .fcrcol .pfrate{grid-template-columns:minmax(0,1fr) 120px}
+.fcauto{display:inline-flex; gap:6px; align-items:baseline; font-family:var(--mono, ui-monospace, monospace); font-weight:600}
+.fcauto i{font-style:normal; font:600 9.5px/1 var(--mono, ui-monospace, monospace); letter-spacing:.06em; text-transform:uppercase; color:#2e7d32;
+  padding:2px 5px; border-radius:3px; background:color-mix(in srgb, #2e7d32 12%, transparent)}
+.fcmhrbox{display:grid; gap:10px; padding-top:6px; border-top:1px dashed var(--frame, var(--line)); min-width:0}
+.fcmhrbox h5{margin:4px 0 0; font:600 11px/1.3 var(--mono, ui-monospace, monospace); letter-spacing:.08em; text-transform:uppercase; color:var(--ink3)}
+.fcmhrshared{display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:8px}
+.fcmhrshared .pfrate{grid-template-columns:minmax(0,1fr) 90px}
+.fcmhrshared .fcHrs span:last-child{font-family:var(--mono, ui-monospace, monospace); font-weight:700; text-align:right}
+.cotable.fcmhr{min-width:720px; table-layout:fixed}
+.fcmhr th, .fcmhr td{padding:4px 6px; vertical-align:middle}
+.fcmhr thead th{text-align:center}
+.fcmhr tbody th{text-align:left; font-weight:600; font-size:12.5px; width:250px}
+.fcmhr tbody th small{display:block; font-weight:400; font-size:11px; color:var(--ink3)}
+.fcmhr input{width:100%; min-width:0; box-sizing:border-box}
+.fcmhr .fcchk{font-size:11.5px; color:var(--ink2)}
+.fcmhr .fcchk input{width:auto}
+.fcmhr tr.fcmout td, .fcmhr tr.fcmout th{background:var(--surface); font-family:var(--mono, ui-monospace, monospace); font-size:12px}
+.fcmhr tr.fcmout th{font-family:inherit}
+.fcmhr thead th:first-child{width:300px}
+.fcmhr tbody th{white-space:normal !important; overflow-wrap:anywhere; text-transform:none !important; letter-spacing:0 !important; font-family:inherit !important; line-height:1.25}
+.fcmhr td.fcn{text-align:right}
+.fcmhr tr.fcmtot td, .fcmhr tr.fcmtot th{font-weight:700; font-size:13.5px; color:#2e7d32; border-top:2px solid var(--frame, var(--line))}
 /* DB costing tool */
 .cofindbox{display:grid; gap:8px; padding:12px; border:1px solid color-mix(in srgb, var(--sel) 35%, var(--line)); border-radius:8px;
   background:color-mix(in srgb, var(--sel) 5%, var(--paper)); min-width:0}
@@ -2177,7 +2199,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "07 Dec 2026 · Rates layout fix";
+  var APP_VERSION = "07 Dec 2026 · Machine hour rate (TruPunch / TruLaser)";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -10451,11 +10473,37 @@ body.cad[data-sec]{--sec:var(--sel)}
     return {mats:[{n:"CRCA", r:crca, d:7.86}, {n:"GI", r:"", d:7.86}, {n:"SS 304", r:"", d:7.93}, {n:"Aluminium", r:"", d:2.70}],
             scrapT:"", scrapL:"", scrapR:"", lab:"", mc:{T:{op:"", men:1}, L:{op:"", men:1}, E:{op:"", men:1}, P:{op:"", men:1}}};
   }
+  /* machine hour rate — the operating ₹/hr worked out from what the machine cost.
+     Filled in with the company's data (Dec 2026): TruPunch 1000 and TruLaser 1030. */
+  function fcMhrDefaults(){
+    var blank = {P:"", date:"", life:10, resale:10, int:10.45, ins:"", mnt:3, kw:"", other:"", paid:false};
+    return {elec:13.78, shifts:2, hrs:8, days:300, util:75,
+      T:Object.assign({}, blank, {model:"TRUMPF TruPunch 1000", P:9300000, date:"2022-09-13", ins:14100, kw:8}),
+      L:Object.assign({}, blank, {model:"TRUMPF TruLaser 1030", P:23917650, date:"2017-06-30", ins:14100, kw:18}),
+      E:Object.assign({}, blank, {model:"EDEL"}),
+      P:Object.assign({}, blank, {model:"Press"})};
+  }
   function fcRates(){
     var R = state.fcRates && state.fcRates.mats ? state.fcRates : fcRatesBlank();
     R.mc = R.mc || {}; FC_MC.forEach(function(m){ R.mc[m.k] = Object.assign({op:"", men:1}, R.mc[m.k] || {}); });
+    var D = fcMhrDefaults();
+    R.mhr = Object.assign({}, D, R.mhr || {});
+    FC_MC.forEach(function(m){ R.mhr[m.k] = Object.assign({}, D[m.k], (R.mhr || {})[m.k] || {}); });
     return R;
   }
+  /* yearly fixed cost ÷ productive hours + power per hour */
+  function fcMhr(R, k){
+    var n = function(x){ return +x || 0; }, G = R.mhr || {}, m = G[k] || {};
+    var H = n(G.shifts) * n(G.hrs) * n(G.days) * n(G.util) / 100;
+    var P = n(m.P), S = P * n(m.resale) / 100, life = n(m.life) || 10;
+    var dep = m.paid ? 0 : (P - S) / life, it = m.paid ? 0 : (P + S) / 2 * n(m.int) / 100;
+    var ins = n(m.ins), mnt = P * n(m.mnt) / 100, oth = n(m.other);
+    var fixed = dep + it + ins + mnt + oth, ph = H ? 1 / H : 0, pow = n(m.kw) * n(G.elec);
+    var age = m.date ? (Date.now() - new Date(m.date).getTime()) / (365.25 * 864e5) : 0;
+    return {on:P > 0, H:H, dep:dep * ph, it:it * ph, ins:ins * ph, mnt:mnt * ph, oth:oth * ph, pow:pow, fixedYr:fixed,
+            rate:P > 0 ? fixed * ph + pow : 0, age:age, overLife:age > life};
+  }
+  function fcOp(R, k){ var m = fcMhr(R, k); return m.on ? m.rate : (+R.mc[k].op || 0); }
   function fcMat(R, name){ return R.mats.filter(function(m){ return m.n === name; })[0] || R.mats[0] || {n:name, r:0, d:7.86}; }
   function fcCalc(f, R){
     R = R || fcRates();
@@ -10470,7 +10518,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       var op = 0, man = 0, per = {};
       FC_MC.forEach(function(mc){
         var min = n(p["t" + mc.k]) * q, rate = R.mc[mc.k];
-        var o = min / 60 * n(rate.op), w = min / 60 * n(rate.men) * lab;
+        var o = min / 60 * fcOp(R, mc.k), w = min / 60 * n(rate.men) * lab;
         per[mc.k] = {min:min, op:o, man:w}; op += o; man += w;
         mcT[mc.k].min += min; mcT[mc.k].op += o; mcT[mc.k].man += w;
       });
@@ -10480,7 +10528,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     var oq = n(f.oq) || 1, setup = {op:0, man:0, min:0};
     FC_MC.forEach(function(mc){
       var min = n(f.setup[mc.k]) / oq, rate = R.mc[mc.k];
-      var o = min / 60 * n(rate.op), w = min / 60 * n(rate.men) * lab;
+      var o = min / 60 * fcOp(R, mc.k), w = min / 60 * n(rate.men) * lab;
       setup.min += min; setup.op += o; setup.man += w;
       mcT[mc.k].min += min; mcT[mc.k].op += o; mcT[mc.k].man += w; mcT[mc.k].setup = min;
     });
@@ -10493,7 +10541,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     f.parts.forEach(function(p, i){ var m = fcMat(R, p.mat); if(rows[i].net > 0 && !(n(m.r) > 0) && miss.indexOf(m.n + " rate") < 0) miss.push(m.n + " rate"); });
     if(f.parts.some(function(p){ return p.route === "T" && n(p.L); }) && R.scrapT === "") miss.push("turret scrap %");
     if(f.parts.some(function(p){ return p.route === "L" && n(p.L); }) && R.scrapL === "") miss.push("laser scrap %");
-    FC_MC.forEach(function(mc){ if(mcT[mc.k].min > 0 && !(n(R.mc[mc.k].op) > 0)) miss.push(mc.l + " operating rate"); });
+    FC_MC.forEach(function(mc){ if(mcT[mc.k].min > 0 && !(fcOp(R, mc.k) > 0)) miss.push(mc.l + " operating rate"); });
     if(FC_MC.some(function(mc){ return mcT[mc.k].min > 0; }) && !(lab > 0)) miss.push("manpower rate");
     return {rows:rows, T:T, mc:mcT, setup:setup, miss:miss, R:R};
   }
@@ -10544,6 +10592,55 @@ body.cad[data-sec]{--sec:var(--sel)}
     return f.parts.length;
   }
 
+  /* machine hour rate panel: one column per machine */
+  function fcMhrBox(R, L, rnum, refresh){
+    var G = R.mhr, f2 = function(x){ return (+x || 0).toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}); };
+    var inRow = function(label, key, ph, hint){
+      return el("tr",{},[el("th",{scope:"row"},[label, hint ? el("small",{},[hint]) : null])].concat(FC_MC.map(function(m){ return el("td",{},[rnum(G[m.k], key, ph)]); })));
+    };
+    var outRow = function(label, fn, cls){
+      return el("tr",{class:cls || "fcmout"},[el("th",{scope:"row"},[label])].concat(FC_MC.map(function(m){ return el("td",{class:"fcn"},[L(function(){ var x = fcMhr(R, m.k); return x.on ? fn(x) : "—"; })]); })));
+    };
+    var t = el("table",{class:"cotable fcmhr"},[
+      el("thead",{},[el("tr",{},[el("th",{},[""])].concat(FC_MC.map(function(m){ return el("th",{style:"color:" + m.c},[m.l]); })))]),
+      el("tbody",{},[
+        el("tr",{},[el("th",{scope:"row"},["Machine"])].concat(FC_MC.map(function(m){ var i = el("input",{type:"text", value:G[m.k].model || "", placeholder:"Make / model"}); i.addEventListener("input", function(){ G[m.k].model = i.value; refresh(); }); return el("td",{},[i]); }))),
+        inRow("Purchase cost ₹", "P", "₹", "incl. installation"),
+        el("tr",{},[el("th",{scope:"row"},["Purchase date"])].concat(FC_MC.map(function(m){ var i = el("input",{type:"date", value:G[m.k].date || ""}); i.addEventListener("input", function(){ G[m.k].date = i.value; refresh(); }); return el("td",{},[i]); }))),
+        inRow("Life (years)", "life", "10"),
+        inRow("Resale value %", "resale", "%", "of purchase cost"),
+        inRow("Interest on money invested %", "int", "%"),
+        inRow("Insurance ₹ / year", "ins", "₹"),
+        inRow("Maintenance & spares %", "mnt", "%", "of purchase cost per year"),
+        inRow("Power drawn (kW)", "kw", "kW", "average while running"),
+        inRow("Tooling / gas / consumables ₹ / year", "other", "₹"),
+        el("tr",{},[el("th",{scope:"row"},["Fully paid off", el("small",{},["leave out depreciation & interest"])])].concat(FC_MC.map(function(m){
+          var c = el("input",{type:"checkbox", checked:G[m.k].paid ? "checked" : null}); c.addEventListener("change", function(){ G[m.k].paid = c.checked; refresh(); });
+          return el("td",{class:"fcchk"},[c, L(function(){ var x = fcMhr(R, m.k); return x.on && x.age ? " " + x.age.toFixed(1) + " yrs old" + (x.overLife ? " · past its life" : "") : ""; })]); }))),
+        outRow("Depreciation ₹/hr", function(x){ return f2(x.dep); }),
+        outRow("Interest ₹/hr", function(x){ return f2(x.it); }),
+        outRow("Insurance + maintenance ₹/hr", function(x){ return f2(x.ins + x.mnt); }),
+        outRow("Tooling / gas / consumables ₹/hr", function(x){ return f2(x.oth); }),
+        outRow("Power ₹/hr", function(x){ return f2(x.pow); }),
+        outRow("Operating rate ₹/hr", function(x){ return "₹ " + f2(x.rate); }, "fcmout fcmtot")
+      ])
+    ]);
+    return el("div",{class:"fcmhrbox"},[
+      el("h5",{},["Machine hour rate — operating ₹/hr"]),
+      el("div",{class:"fcmhrshared"},[
+        el("label",{class:"pfrate"},[el("span",{},["Electricity ₹ / unit"]), rnum(G, "elec", "₹")]),
+        el("label",{class:"pfrate"},[el("span",{},["Shifts per day"]), rnum(G, "shifts", "2")]),
+        el("label",{class:"pfrate"},[el("span",{},["Hours per shift"]), rnum(G, "hrs", "8")]),
+        el("label",{class:"pfrate"},[el("span",{},["Working days / year"]), rnum(G, "days", "300")]),
+        el("label",{class:"pfrate"},[el("span",{},["Machine running %"]), rnum(G, "util", "%")]),
+        el("div",{class:"pfrate fcHrs"},[el("span",{},["Productive hours / year"]), L(function(){ return (fcMhr(R, "T").H || 0).toLocaleString("en-IN"); })])
+      ]),
+      el("div",{class:"fcrtwrap"},[t]),
+      el("p",{class:"muted", style:"font-size:11.5px;margin:0"},[
+        "Depreciation = (cost − resale) ÷ life · Interest on the average money invested, (cost + resale) ÷ 2 · ",
+        "yearly total ÷ productive hours, plus power = kW × ₹/unit. A machine with a purchase cost uses this rate automatically; leave it blank to type the rate yourself."])
+    ]);
+  }
   function fabCostCard(){
     fcLoadSaved(); coLoadSaved(); pfLoadSaved();
     var f = fcNorm(fcLoad());
@@ -10751,12 +10848,13 @@ body.cad[data-sec]{--sec:var(--sel)}
           el("h5",{},["Machines"]),
           el("div",{class:"fcrtwrap"},[el("table",{class:"cotable fcrt"},[
             el("thead",{},[el("tr",{},[el("th",{class:"fcmn"},["Machine"]), el("th",{},["Operating ₹/hr"]), el("th",{},["Operators"])])]),
-            el("tbody",{}, FC_MC.map(function(m){ return el("tr",{},[el("td",{},[el("b",{style:"color:" + m.c},[m.l])]), el("td",{},[rnum(R.mc[m.k], "op", "₹/hr")]), el("td",{},[rnum(R.mc[m.k], "men", "1")])]); }))
+            el("tbody",{}, FC_MC.map(function(m){ return el("tr",{},[el("td",{},[el("b",{style:"color:" + m.c},[m.l])]), el("td",{},[fcMhr(R, m.k).on ? el("span",{class:"fcauto", title:"Worked out in “Machine hour rate” below"},[L(function(){ return "₹ " + fcMhr(R, m.k).rate.toFixed(2); }), el("i",{},["auto"])]) : rnum(R.mc[m.k], "op", "₹/hr")]), el("td",{},[rnum(R.mc[m.k], "men", "1")])]); }))
           ])]),
           el("label",{class:"pfrate"},[el("span",{},["Manpower ₹/hr per operator"]), rnum(R, "lab", "₹/hr")]),
-          el("p",{class:"muted", style:"font-size:11.5px;margin:0"},["Operating rate = power, tooling, maintenance and depreciation of the machine per running hour. Manpower = wage per operator per hour."])
+          el("p",{class:"muted", style:"font-size:11.5px;margin:0"},["Operating rate = power, tooling, maintenance and depreciation of the machine per running hour — worked out below from the machine's cost when a purchase cost is filled. Manpower = wage per operator per hour."])
         ])
       ]));
+      box.appendChild(fcMhrBox(R, L, rnum, refresh));
       box.appendChild(el("div",{class:"coacts"},[
         el("button",{class:"btn sm primary", type:"button", onclick:function(){
           var doc = JSON.parse(JSON.stringify(R)); doc.by = state.who; doc.at = new Date().toISOString();
@@ -10889,7 +10987,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     var hx = mx; ["Machine", "Rs/hr", "Men", "Operating", "Manpower"].forEach(function(t, j){ txt(t, j ? hx + cw[j] - 2 : hx + 2, by + 9.5, {bold:true, size:6.6, align:j ? "right" : "left"}); hx += cw[j]; });
     FC_MC.forEach(function(m, i){
       var yy = by + 14 + i * 4.2, xx = mx, mr = R.mc[m.k];
-      [m.l + " (" + d2(r.mc[m.k].min) + " min)", d2(mr.op), String(n(mr.men)), d2(r.mc[m.k].op), d2(r.mc[m.k].man)].forEach(function(t, j){ txt(t, j ? xx + cw[j] - 2 : xx + 2, yy, {size:6.8, align:j ? "right" : "left"}); xx += cw[j]; });
+      [m.l + " (" + d2(r.mc[m.k].min) + " min)", d2(fcOp(R, m.k)), String(n(mr.men)), d2(r.mc[m.k].op), d2(r.mc[m.k].man)].forEach(function(t, j){ txt(t, j ? xx + cw[j] - 2 : xx + 2, yy, {size:6.8, align:j ? "right" : "left"}); xx += cw[j]; });
     });
     /* summary */
     var sx = M + 2 * (bw + 4);
