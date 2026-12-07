@@ -582,6 +582,11 @@
     70%{box-shadow:0 0 0 7px color-mix(in srgb, var(--crit) 0%, transparent)} 100%{box-shadow:none}}
   /* task groups and statuses */
   .taskgroup{--gc:var(--ink3)}
+  .donetoday{margin-top:6px}
+  .donetoday .dthead{width:100%; border:0; cursor:pointer; font:inherit; text-align:left; --gc:#2e7d32}
+  .donetoday .dtrow{opacity:.85}
+  .donetoday .dtrow .tt{text-decoration:line-through; text-decoration-color:color-mix(in srgb, var(--ink3) 70%, transparent)}
+  .donetoday .dtick{display:inline-grid; place-items:center; width:22px; height:22px; flex:0 0 22px; border-radius:50%; background:#2e7d32; color:#fff; font-weight:700; font-size:13px; margin-right:4px}
   .taskgroup.tg-live{--gc:var(--pc1)} .taskgroup.tg-qve{--gc:var(--pc4)} .taskgroup.tg-sd{--gc:var(--pc3)}
   .taskgroup{color:var(--gc); background:color-mix(in srgb, var(--gc) 8%, var(--cardhead-glass))}
   .taskgroup::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--gc)}
@@ -1828,6 +1833,85 @@ button.calcell:hover{border-color:var(--sel)}
   .frp .frt td, .frp .frt th{height:19px}
 }
 
+/* ===== Workshop v3: engineering workbench ===== */
+.wbhero{align-items:flex-start}
+.wbhero .wstitle{flex:1 1 380px}
+.wbheroside{position:relative; z-index:1; flex:1 1 320px; max-width:440px; display:grid; gap:10px; align-content:start}
+.wbsearchwrap{position:relative}
+.wbsearchwrap::before{content:""; position:absolute; left:14px; top:50%; width:12px; height:12px; margin-top:-8px; border:2px solid var(--hot); border-radius:50%; pointer-events:none}
+.wbsearchwrap::after{content:""; position:absolute; left:25px; top:50%; width:7px; height:2px; margin-top:4px; background:var(--hot); transform:rotate(45deg); pointer-events:none}
+.cad input.wbsearch{width:100%; box-sizing:border-box; padding:11px 14px 11px 40px; font-size:14px; border-radius:8px; color:#fff;
+  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.22)}
+.cad input.wbsearch::placeholder{color:var(--wsink2)}
+.cad input.wbsearch:focus{outline:2px solid var(--hot); outline-offset:1px; background:rgba(255,255,255,.12)}
+.wbcontinue{display:flex; gap:10px; align-items:center; width:100%; padding:9px 12px; border-radius:8px; cursor:pointer; text-align:left; font:inherit;
+  color:#fff; background:color-mix(in srgb, var(--tc) 30%, rgba(255,255,255,.04)); border:1px solid color-mix(in srgb, var(--tc) 60%, rgba(255,255,255,.2))}
+.wbcontinue:hover{background:color-mix(in srgb, var(--tc) 45%, rgba(255,255,255,.04))}
+.wbcontinue > span:nth-child(2){flex:1; min-width:0; display:grid; font-weight:600; font-size:13.5px}
+.wbcontinue small{font:500 10px/1.3 var(--mono, ui-monospace, monospace); letter-spacing:.1em; text-transform:uppercase; color:var(--wsink2)}
+.wbcontinue b{color:var(--hot); font-size:16px}
+.wbstats{flex-basis:100%}
+.wbico{display:inline-grid; place-items:center; flex:none}
+.wbbody{display:grid; gap:22px; container-type:inline-size}
+.wbgroups{display:grid; gap:22px 16px; grid-auto-flow:row dense; min-width:0}
+.wbgroup{min-width:0}
+@container (min-width:880px){
+  .wbgroups{grid-template-columns:repeat(3, minmax(0,1fr))}
+  .wbgroup[data-n="2"]{grid-column:span 2}
+  .wbgroup[data-n="3"]{grid-column:1 / -1}
+  .wbgroup[data-n="2"] .wbgrid{grid-template-columns:repeat(2, minmax(0,1fr))}
+  .wbgroup[data-n="1"] .wbgrid{grid-template-columns:minmax(0,1fr)}
+}
+.wbsec{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid var(--frame, var(--line))}
+.wbsec h3{margin:0; font-family:var(--cond, inherit); font-size:15px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink)}
+.wbsec span{font-size:12.5px; color:var(--ink2)}
+/* route */
+.wbsteps{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; counter-reset:none}
+.wbsteps li{position:relative; min-width:0}
+.wbsteps li:not(:last-child)::after{content:""; position:absolute; top:50%; right:-10px; width:10px; height:2px; background:color-mix(in srgb, var(--tc) 60%, var(--frame, var(--line)))}
+.wbstep{display:flex; gap:9px; align-items:center; width:100%; height:100%; padding:10px 11px; border-radius:9px; cursor:pointer; text-align:left; font:inherit; color:var(--ink);
+  background:var(--paper); border:1px solid color-mix(in srgb, var(--tc) 35%, var(--frame, var(--line))); box-shadow:inset 3px 0 0 var(--tc); transition:transform .15s, box-shadow .15s}
+.wbstep:hover, .wbstep:focus-visible{transform:translateY(-2px); box-shadow:inset 3px 0 0 var(--tc), 0 10px 20px -14px color-mix(in srgb, var(--tc) 80%, #000)}
+.wbstep .wbn{display:inline-grid; place-items:center; width:22px; height:22px; flex:none; border-radius:50%; font:700 11.5px/1 var(--mono, ui-monospace, monospace); color:#fff; background:var(--tc)}
+.wbstep .wbico{color:var(--tc)}
+.wbsl{display:grid; min-width:0}
+.wbsl b{font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.wbsl small{font-size:11.5px; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+@media (max-width:980px){ .wbsteps{grid-template-columns:repeat(auto-fill, minmax(170px, 1fr))} .wbsteps li::after{display:none} }
+/* cards */
+.wbgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap:14px}
+.wbcard{position:relative; display:grid; align-content:start; gap:8px; padding:16px 16px 14px; border-radius:12px; cursor:pointer; text-align:left; font:inherit; color:var(--ink); min-width:0;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--tc) 7%, var(--paper)), var(--paper) 46%);
+  border:1px solid color-mix(in srgb, var(--tc) 30%, var(--frame, var(--line))); overflow:hidden; transition:transform .18s, box-shadow .18s, border-color .18s}
+.wbcard::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--tc)}
+.wbcard:hover, .wbcard:focus-visible{transform:translateY(-3px); border-color:var(--tc); box-shadow:0 16px 30px -20px color-mix(in srgb, var(--tc) 85%, #000)}
+.wbcard:focus-visible{outline:2px solid var(--tc); outline-offset:2px}
+.wbtop{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.wbtop .wbico{width:44px; height:44px; border-radius:11px; color:#fff; background:linear-gradient(140deg, color-mix(in srgb, var(--tc) 70%, #fff), var(--tc));
+  box-shadow:0 6px 14px -8px var(--tc); transition:transform .3s cubic-bezier(.3,.75,.2,1)}
+.wbcard:hover .wbtop .wbico{transform:rotate(-8deg) scale(1.06)}
+.wbtag{font:600 10px/1.2 var(--mono, ui-monospace, monospace); letter-spacing:.12em; text-transform:uppercase; color:var(--tc);
+  padding:4px 7px; border-radius:4px; border:1px solid color-mix(in srgb, var(--tc) 35%, transparent)}
+.wbname{font-family:var(--cond, inherit); font-size:18px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; line-height:1.15; text-wrap:balance}
+.wbdesc{font-size:13px; line-height:1.45; color:var(--ink2); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+.wbinfo{display:grid; gap:2px; padding:7px 10px; border-radius:7px; font-size:12.5px; font-weight:600; background:color-mix(in srgb, var(--tc) 8%, var(--surface, var(--paper)))}
+.wbinfo .ti-dim{font-weight:400; color:var(--ink2)}
+.wbinfo .ti-warn{color:var(--crit)}
+.wbgo{font:700 12.5px/1 inherit; color:var(--tc)}
+.wbcard .wbgo span{display:inline-block; transition:transform .2s}
+.wbcard:hover .wbgo span{transform:translateX(4px)}
+.wbnone{margin:0; padding:20px; text-align:center; color:var(--ink2); border:1px dashed var(--frame, var(--line)); border-radius:10px}
+/* recent */
+.wbrecent{display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap:8px}
+.wbrow{display:flex; gap:10px; align-items:center; padding:9px 12px; border-radius:8px; cursor:pointer; text-align:left; font:inherit; color:var(--ink); min-width:0;
+  background:var(--paper); border:1px solid var(--frame, var(--line)); border-left:3px solid var(--tc)}
+.wbrow:hover{border-color:var(--tc); background:color-mix(in srgb, var(--tc) 5%, var(--paper))}
+.wbrow .wbico{color:var(--tc)}
+.wbrt{flex:1; min-width:0; display:grid}
+.wbrt b{font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.wbrt small{font-size:11.5px; color:var(--ink2)}
+.wbrv{font-family:var(--mono, ui-monospace, monospace); font-size:12px; font-weight:600; white-space:nowrap}
+@media (prefers-reduced-motion:reduce){ .wbcard, .wbstep, .wbtop .wbico{transition:none} .wbcard:hover, .wbstep:hover{transform:none} }
 /* ===== Workshop v2: tool cards with their own colour, live info and a tool switcher ===== */
 .workshop .toolgrid.v2{grid-template-columns:repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap:16px}
 .workshop .toolapp.v2{display:flex; align-items:stretch; gap:0; padding:0; min-height:0; text-align:left; overflow:hidden; border-radius:12px;
@@ -2199,7 +2283,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "07 Dec 2026 · Machine hour rate (TruPunch / TruLaser)";
+  var APP_VERSION = "07 Dec 2026 · New look for the Tools tab";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -4883,6 +4967,46 @@ body.cad[data-sec]{--sec:var(--sel)}
   }
 
   /* ---------- TODAY ---------- */
+  function localDay(iso){ if(!iso) return ""; var d = new Date(iso); if(isNaN(d)) return String(iso).slice(0, 10); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  /* ticked today — by the "finished on" date, or by when it was ticked */
+  function finishedToday(t){
+    var td = today();
+    if(t.doneOn) return t.doneOn === td || ((t.updates || [])[0] || {}).at && localDay(t.updates[0].at) === td && t.updates[0].s === "done";
+    return localDay(t.doneAt) === td;
+  }
+  /* "Completed today" tab under today's tasks */
+  function doneTodayList(list, lead){
+    var openNow = state.doneTodayOpen !== false;
+    var box = el("div",{class:"donetoday"});
+    box.appendChild(el("button",{class:"taskgroup tg-done dthead", type:"button", "aria-expanded":openNow ? "true" : "false",
+      onclick:function(){ state.doneTodayOpen = !openNow; render(); }},[
+      el("span",{},[(openNow ? "▾ " : "▸ ") + "Completed today"]), el("span",{class:"n"},[String(list.length)])
+    ]));
+    if(!openNow) return box;
+    list.forEach(function(t){
+      var pr = projById(t.projectId), at = t.doneAt && localDay(t.doneAt) === today() && /T/.test(t.doneAt) ? new Date(t.doneAt) : null;
+      var stamp = ((t.updates || [])[0] || {}).at;
+      var when = stamp && localDay(stamp) === today() ? new Date(stamp) : at;
+      var note = ((t.updates || [])[0] || {}).t;
+      var canReopen = !t.pStep && !t.sdId && (lead || t.assignee === state.who);
+      box.appendChild(el("div",{class:"task done dtrow"},[
+        el("span",{class:"dtick", "aria-hidden":"true"},["✓"]),
+        el("div",{class:"taskmain"},[
+          el("div",{class:"tt"},[t.title]),
+          el("div",{class:"tmeta"},[
+            pr ? el("span",{class:"chip plain"},[pr.name || pr.customer || ""]) : (t.sdCode ? el("span",{class:"chip plain"},[t.sdCode]) : null),
+            lead ? el("span",{class:"chip plain"},[shortName(t.assignee)]) : null,
+            el("span",{class:"chip today"},["Done" + (when ? " " + pad(when.getHours()) + ":" + pad(when.getMinutes()) : "") + (t.doneOn && t.doneOn !== today() ? " · finished on " + fmtDate(t.doneOn) : "")]),
+            note ? el("span",{class:"muted", style:"font-size:12px"},[note]) : null
+          ])
+        ]),
+        canReopen ? el("div",{class:"taskact"},[ el("button",{class:"btn sm ghost", type:"button", title:"Put it back in today's tasks", onclick:function(){
+          saveTask(t, {status:"open", doneAt:"", doneOn:"", doneBy:""}); render();
+        }},["Reopen"]) ]) : null
+      ]));
+    });
+    return box;
+  }
   function viewToday(){
     var wrap = el("div");
     var who = state.who;
@@ -4890,7 +5014,8 @@ body.cad[data-sec]{--sec:var(--sel)}
     var open = state.tasks.filter(function(t){ return t.status !== "done" && mine(t); });
     var dueToday = open.filter(function(t){ return dayDiff(t.date, today()) <= 0; });
     var overdue = open.filter(function(t){ return dayDiff(t.date, today()) < 0; });
-    var doneToday = state.tasks.filter(function(t){ return t.status === "done" && (t.doneAt||"").slice(0,10) === today() && mine(t); });
+    var doneToday = (state.allTasks || state.tasks).filter(function(t){ return t.status === "done" && finishedToday(t) && mine(t); })
+      .sort(function(a, b){ return String(b.doneAt || "").localeCompare(String(a.doneAt || "")); });
 
     var myProjects = state.projects.filter(function(p){
       return isActive(p) && (isLead(who) || p.owner === who);
@@ -4946,6 +5071,7 @@ body.cad[data-sec]{--sec:var(--sel)}
           rows.forEach(function(t){ planCard.appendChild(taskRow(t)); });
         });
     }
+    if(doneToday.length) planCard.appendChild(doneTodayList(doneToday, isLead(who)));
     var hasOwn = state.tasks.some(function(t){ return t.assignee === who && t.status !== "done"; }) || !!checkinOf(who, today());
     if(state.team.some(function(m){ return m.id === who; }) || (isLead(who) && hasOwn)){
       if(!isOffDay(today())) planCard.appendChild(eodPanel(who));
@@ -11074,48 +11200,140 @@ body.cad[data-sec]{--sec:var(--sel)}
         return b;
       })));
       wrap.appendChild(bar);
+      try { localStorage.setItem("pmi_dd_lasttool", tool.id); } catch(e){}
       wrap.appendChild(el("div",{class:"wsbody"},[tool.open()]));
       return wrap;
     }
-    var hero = el("div",{class:"wshero"},[
+    /* ----- Workbench landing: search, the DB development route, tools by job, recent saved work ----- */
+    var W = toolsMeta();
+    var last = null; try { last = localStorage.getItem("pmi_dd_lasttool"); } catch(e){}
+    var lastTool = TOOLS.filter(function(t){ return t.id === last; })[0];
+    var go = function(id){ state.tool = id; state.enterAnim = true; render(); window.scrollTo({top:0, behavior:"instant"}); };
+    var icon = function(t, size, sw){ var s = el("span",{class:"wbico", "aria-hidden":"true"}); s.innerHTML = '<svg viewBox="0 0 40 40" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="' + (sw || 2) + '" stroke-linecap="round" stroke-linejoin="round">' + t.icon + '</svg>'; return s; };
+
+    /* hero */
+    var search = el("input",{type:"search", class:"wbsearch", placeholder:"Find a tool — costing, scrap, flow, holiday…", "aria-label":"Find a tool", value:state.toolQ || ""});
+    var hero = el("div",{class:"wshero wbhero"},[
       el("div",{class:"wstitle"},[
-        el("span",{class:"wskick"},["Special section · Design & Development"]),
-        el("h2",{},["NMD Workshop"]),
-        el("p",{},["The team's own engineering tools — blank size calculator, DB costing, DB fabrication cost, fabrication process flow, feasibility review with tool list, and the company calendar. Open a tool to use it."])
+        el("span",{class:"wskick"},["NMD Workshop · Design & Development"]),
+        el("h2",{},["Engineering workbench"]),
+        el("p",{},["Plan a special DB, cost it and print the paperwork — every tool the team uses, in the order the job runs."])
       ]),
-      el("div",{class:"wsstats"},[
+      el("div",{class:"wbheroside"},[
+        el("div",{class:"wbsearchwrap"},[search]),
+        lastTool ? el("button",{class:"wbcontinue", type:"button", style:"--tc:" + lastTool.color, onclick:function(){ go(lastTool.id); }},[
+          icon(lastTool, 18, 2.4), el("span",{},[el("small",{},["Continue where you left off"]), lastTool.name]), el("b",{"aria-hidden":"true"},["→"])]) : null
+      ]),
+      el("div",{class:"wsstats wbstats"},[
         el("div",{},[el("b",{},[String(TOOLS.length)]), el("span",{},["tools"])]),
-        el("div",{},[el("b",{},[String((state.feas || []).length)]), el("span",{},["reviews saved"])]),
-        el("div",{},[el("b",{},[String((state.costings || []).length)]), el("span",{},["costings saved"])]),
+        el("div",{},[el("b",{},[String(W.savedTotal)]), el("span",{},["saved by the team"])]),
+        el("div",{},[el("b",{},[String(W.thisWeek)]), el("span",{},["saved this week"])]),
         el("div",{},[el("b",{},[String(Object.keys(HOLIDAYS).filter(function(k){ return k >= today(); }).length)]), el("span",{},["holidays ahead"])])
       ])
     ]);
     var heroGear = el("span",{class:"wsbig", "aria-hidden":"true"});
-    heroGear.innerHTML = '<svg viewBox="0 0 100 100" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="50" cy="50" r="16"/><path d="M50 8v12M50 80v12M8 50h12M80 50h12M20.3 20.3l8.5 8.5M71.2 71.2l8.5 8.5M20.3 79.7l8.5-8.5M71.2 28.8l8.5-8.5"/><circle cx="50" cy="50" r="30" stroke-dasharray="4 5"/><circle cx="50" cy="50" r="42"/></svg>';
+    heroGear.innerHTML = '<svg viewBox="0 0 100 100" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="50" cy="50" r="16"/><circle cx="50" cy="50" r="34" stroke-dasharray="6 5"/><path d="M50 8v12M50 80v12M8 50h12M80 50h12"/></svg>';
     hero.appendChild(heroGear);
     wrap.appendChild(hero);
-    var saved = (state.feas || []).length;
-    wrap.appendChild(el("div",{class:"wsbody"},[ el("div",{class:"toolgrid v2"}, TOOLS.map(function(t){
-      var tile = el("button",{class:"toolapp v2", type:"button", "aria-label":"Open " + t.name, style:"--tc:" + t.color, onclick:function(){
-        state.tool = t.id; state.enterAnim = true; render(); window.scrollTo({top:0, behavior:"instant"});
-      }});
-      var ic = el("span",{class:"toolicon2", "aria-hidden":"true"}); ic.innerHTML = '<svg viewBox="0 0 40 40" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + t.icon + '</svg>';
-      var info = [];
-      try { info = t.info ? t.info() : []; } catch(e){ info = []; }
-      tile.appendChild(ic);
-      tile.appendChild(el("span",{class:"toolmain"},[
-        el("span",{class:"tooltag2"},[t.tag]),
-        el("span",{class:"toolname"},[t.name]),
-        el("span",{class:"tooldesc"},[t.desc]),
-        info.length ? el("span",{class:"toolinfo"}, info.map(function(x){ return el("span",{class:x[1] ? "ti-" + x[1] : ""},[x[0]]); })) : null,
-        el("span",{class:"toolgo"},["Open", el("span",{"aria-hidden":"true"},[" →"])])
+
+    var body = el("div",{class:"wsbody wbbody"});
+    wrap.appendChild(body);
+
+    /* the route a special DB takes through the tools */
+    var ROUTE = [["feas","Check the enquiry"],["blank","Flat blank sizes"],["flow","Tick the operations"],["fab","Fabrication cost"],["cost","Full DB costing"]];
+    body.appendChild(el("div",{class:"wbroute", "aria-label":"How a special DB goes through the tools"},[
+      el("div",{class:"wbsec"},[el("h3",{},["Route of a special DB"]), el("span",{},["Follow the steps left to right — each tool can take its parts from the one before."])]),
+      el("ol",{class:"wbsteps"}, ROUTE.map(function(r, i){
+        var t = TOOLS.filter(function(x){ return x.id === r[0]; })[0]; if(!t) return null;
+        return el("li",{style:"--tc:" + t.color},[ el("button",{type:"button", class:"wbstep", "data-tool":t.id, onclick:function(){ go(t.id); }},[
+          el("span",{class:"wbn"},[String(i + 1)]), icon(t, 20, 2.2),
+          el("span",{class:"wbsl"},[el("b",{},[t.short || t.name]), el("small",{},[r[1]])])
+        ]) ]);
+      }))
+    ]));
+
+    /* tools grouped by the job they do */
+    var GROUPS = [
+      ["Plan the job", "Before anything is cut", ["feas","flow"]],
+      ["Cost the DB", "Material, machines, manpower, B.O.M", ["fab","cost"]],
+      ["Calculators", "Quick engineering answers", ["blank"]],
+      ["Company", "Shared settings for the team", ["cal"]]
+    ];
+    var placed = {}; GROUPS.forEach(function(g){ g[2].forEach(function(id){ placed[id] = 1; }); });
+    var extra = TOOLS.filter(function(t){ return !placed[t.id]; }).map(function(t){ return t.id; });
+    if(extra.length) GROUPS.push(["More tools", "", extra]);
+    var cards = [], groupsBox = el("div",{class:"wbgroups"});
+    body.appendChild(groupsBox);
+    GROUPS.forEach(function(g){
+      var ts = g[2].map(function(id){ return TOOLS.filter(function(t){ return t.id === id; })[0]; }).filter(Boolean);
+      if(!ts.length) return;
+      var sec = el("section",{class:"wbgroup", "data-n":String(Math.min(ts.length, 3))},[
+        el("div",{class:"wbsec"},[el("h3",{},[g[0]]), g[1] ? el("span",{},[g[1]]) : null]),
+        el("div",{class:"wbgrid"}, ts.map(function(t){
+          var info = []; try { info = t.info ? t.info() : []; } catch(e){ info = []; }
+          var c = el("button",{class:"wbcard", type:"button", style:"--tc:" + t.color, "aria-label":"Open " + t.name, "data-q":(t.name + " " + t.desc + " " + t.tag).toLowerCase(),
+            onclick:function(){ go(t.id); }},[
+            el("span",{class:"wbtop"},[ icon(t, 26, 2), el("span",{class:"wbtag"},[t.tag]) ]),
+            el("span",{class:"wbname"},[t.name]),
+            el("span",{class:"wbdesc"},[t.desc]),
+            info.length ? el("span",{class:"wbinfo"}, info.map(function(x){ return el("span",{class:x[1] ? "ti-" + x[1] : ""},[x[0]]); })) : null,
+            el("span",{class:"wbgo"},["Open tool", el("span",{"aria-hidden":"true"},[" →"])])
+          ]);
+          c._t = 1;
+          return c;
+        }))
+      ]);
+      [].forEach.call(sec.querySelectorAll(".wbcard"), function(c){ cards.push([c, sec]); });
+      groupsBox.appendChild(sec);
+    });
+    var none = el("p",{class:"wbnone", hidden:"hidden"},["No tool matches that. Try “cost”, “scrap”, “flow” or “holiday”."]);
+    body.appendChild(none);
+    function filter(){
+      var q = (search.value || "").trim().toLowerCase(); state.toolQ = search.value;
+      var shown = 0, secs = [];
+      cards.forEach(function(x){ var ok = !q || x[0].getAttribute("data-q").indexOf(q) >= 0; x[0].hidden = !ok; if(ok){ shown++; if(secs.indexOf(x[1]) < 0) secs.push(x[1]); } });
+      cards.forEach(function(x){ x[1].hidden = secs.indexOf(x[1]) < 0; });
+      none.hidden = shown > 0;
+      body.querySelector(".wbroute").hidden = !!q;
+    }
+    search.addEventListener("input", filter);
+    search.addEventListener("keydown", function(e){ if(e.key === "Enter"){ var f = cards.filter(function(x){ return !x[0].hidden; })[0]; if(f) f[0].click(); } });
+    filter();
+
+    /* recent saved work across the tools */
+    if(W.recent.length){
+      body.appendChild(el("section",{class:"wbgroup"},[
+        el("div",{class:"wbsec"},[el("h3",{},["Recently saved"]), el("span",{},["Open any of them straight in its tool"])]),
+        el("div",{class:"wbrecent"}, W.recent.slice(0, 8).map(function(x){
+          var t = TOOLS.filter(function(y){ return y.id === x.tool; })[0] || {color:"var(--ink3)", icon:"", short:""};
+          return el("button",{class:"wbrow", type:"button", style:"--tc:" + t.color, onclick:function(){ x.open(); go(x.tool); }},[
+            icon(t, 18, 2.2),
+            el("span",{class:"wbrt"},[el("b",{},[x.title]), el("small",{},[(t.short || "") + " · " + memberName(x.by) + " · " + fmtDate(String(x.at || "").slice(0, 10))])]),
+            x.val ? el("span",{class:"wbrv"},[x.val]) : null,
+            el("span",{class:"wbgo", "aria-hidden":"true"},["→"])
+          ]);
+        }))
       ]));
-      return tile;
-    }).concat([ el("div",{class:"toolapp v2 soon", "aria-hidden":"true", style:"--tc:var(--ink3)"},[
-      el("span",{class:"toolicon2"},["+"]), el("span",{class:"toolmain"},[ el("span",{class:"toolname"},["More tools coming"]),
-      el("span",{class:"tooldesc"},["Tell Claude which calculator or form the team needs next."]) ]) ]) ])) ]));
+    }
     if(state.db){ frLoadSaved(); cmLoad(); coLoadSaved(); pfLoadSaved(); fcLoadSaved(); }
     return wrap;
+  }
+  /* counts and the latest saved work of every tool */
+  function toolsMeta(){
+    var all = [];
+    var cp = function(o){ return JSON.parse(JSON.stringify(o)); };
+    (state.feas || []).forEach(function(s){ all.push({tool:"feas", at:s.savedAt, by:s.savedBy, title:"Feasibility — " + ([s.cust, s.prod].filter(Boolean).join(" · ") || "enquiry"),
+      open:function(){ frSave(frNorm(cp(s))); }}); });
+    (state.costings || []).forEach(function(s){ var nets = s.nets && s.nets.length ? s.nets : [{net:s.netCost}];
+      all.push({tool:"cost", at:s.savedAt, by:s.savedBy, title:"Costing — " + (s.title || s.sd || "DB") + (s.titleDesc ? " · " + s.titleDesc : ""), val:"₹" + (+nets[0].net || 0).toFixed(0),
+      open:function(){ coSave(coNorm(cp(s))); state.coTab = "summary"; state.coVF = ""; }}); });
+    (state.flows || []).forEach(function(s){ all.push({tool:"flow", at:s.savedAt, by:s.savedBy, title:"Process flow — " + (s.title || pfTitle(s)), val:(s.parts || []).length + ((s.parts || []).length === 1 ? " part" : " parts"),
+      open:function(){ pfSave(pfNorm(cp(s))); }}); });
+    (state.fabcosts || []).forEach(function(s){ all.push({tool:"fab", at:s.savedAt, by:s.savedBy, title:"Fabrication cost — " + (s.title || fcTitle(s)), val:"₹" + (+s.total || 0).toFixed(0) + "/DB",
+      open:function(){ fcSave(fcNorm(cp(s))); }}); });
+    all.sort(function(a, b){ return String(b.at || "").localeCompare(String(a.at || "")); });
+    var wk = new Date(Date.now() - 7 * 864e5).toISOString();
+    return {recent:all, savedTotal:all.length, thisWeek:all.filter(function(x){ return String(x.at || "") >= wk; }).length};
   }
   function viewValue(){
     var wrap = el("div");
