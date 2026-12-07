@@ -1538,6 +1538,81 @@ button.calcell:hover{border-color:var(--sel)}
 .xstatus .xst i{font-style:normal; color:var(--ink2); font-size:11px; text-transform:uppercase; letter-spacing:.05em}
 .xstatus .xst b{font-family:var(--mono, ui-monospace, monospace); font-size:13px}
 .xstatus .muted{font-size:11.5px; margin-right:auto}
+/* fabrication process flow tool */
+.pfcard .pfwrap{max-height:none}
+.pftable{border-collapse:collapse; font-size:12.5px; min-width:1180px}
+.pftable th, .pftable td{border:1px solid var(--frame, var(--line)); padding:3px 4px; vertical-align:middle}
+.pftable thead th{background:var(--surface); font:600 11px/1.2 var(--mono, ui-monospace, monospace); letter-spacing:.04em; text-transform:uppercase; color:var(--ink2); text-align:center}
+.pftable th.pfgrp{color:var(--gc); box-shadow:inset 0 3px 0 var(--gc); background:color-mix(in srgb, var(--gc) 9%, var(--surface))}
+.pftable th.pfvert{height:150px; width:30px; min-width:30px; max-width:30px; padding:4px 0; cursor:pointer; vertical-align:bottom}
+.pftable th.pfvert span{writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; display:inline-block; font-size:10.5px}
+.pftable th.pfsub{color:var(--gc); background:color-mix(in srgb, var(--gc) 6%, var(--surface))}
+.pftable th.pfvert:hover{background:color-mix(in srgb, var(--sel) 16%, var(--surface)); color:var(--ink)}
+.pftable td.pftd{padding:0; text-align:center; width:30px}
+.pftable td.pftd.g{background:color-mix(in srgb, var(--gc, transparent) 3%, transparent)}
+.pftick{all:unset; box-sizing:border-box; display:block; width:100%; min-width:28px; height:30px; text-align:center; cursor:pointer;
+  font:700 13px/30px var(--mono, ui-monospace, monospace); color:var(--paper)}
+.pftick:hover{background:color-mix(in srgb, var(--sel) 14%, transparent)}
+.pftick:focus-visible{outline:2px solid var(--sel); outline-offset:-2px}
+.pftick.on{background:var(--gc, #2e8b3e); color:#fff}
+.pftable .pfc-db input{width:170px; font-size:11.5px}
+.pftable .pfc-part input{width:170px; font-weight:600}
+.pftable .pfc-q input{width:46px; text-align:center}
+.pftable .pfc-cs select{font-size:11.5px; padding:3px 4px; width:auto}
+.pftable .pfc-n{text-align:right; white-space:nowrap}
+.pftable .pfc-n input{width:84px}
+.pftable .pfout{font-family:var(--mono, ui-monospace, monospace); font-variant-numeric:tabular-nums; min-width:76px}
+.pftable .pfrowact{white-space:nowrap}
+.pftable .pfrowact .btn{padding:2px 7px}
+.pftable tr.pftot td{background:var(--surface); font-weight:700}
+.pftable .pfcnt{font:600 11px var(--mono, ui-monospace, monospace); color:var(--ink2)}
+.pfrategrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:8px}
+.pfrate{display:grid; grid-template-columns:minmax(0,1fr) 86px; gap:6px; align-items:center; padding:5px 8px; border:1px solid var(--frame, var(--line));
+  border-left:3px solid var(--gc, var(--ink3)); border-radius:6px; font-size:12px; min-width:0}
+.pfrate input{width:100%}
+.pfland{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px}
+@media (max-width:820px){ .pfland{grid-template-columns:minmax(0,1fr)} }
+.pfland > div{display:grid; gap:6px; align-content:start; padding:12px; border:1px solid var(--frame, var(--line)); border-radius:8px; background:var(--paper); min-width:0}
+.pfland h4{margin:0 0 4px; font:600 11px/1.3 var(--mono, ui-monospace, monospace); letter-spacing:.08em; text-transform:uppercase; color:var(--ink3)}
+.pfoplines{display:grid; gap:4px}
+.pfopline{display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:10px; align-items:baseline; font-size:12.5px; padding:3px 0; border-bottom:1px dashed var(--line)}
+.pfopline i{font-style:normal; font-size:11px; color:var(--ink3)}
+.pfopline b{font-family:var(--mono, ui-monospace, monospace); font-weight:600}
+.pfopline.miss i{color:var(--crit)}
+.pfline{display:flex; gap:10px; justify-content:space-between; align-items:center; font-size:13px; padding:3px 0}
+.pfline > span:last-child{font-family:var(--mono, ui-monospace, monospace); font-variant-numeric:tabular-nums}
+.pfline.in input{width:130px}
+.pfline.big{border-top:2px solid var(--frame, var(--line)); padding-top:8px; font-weight:700; font-size:15px}
+.pfline.big > span:last-child{color:#2e7d32}
+.pfchk{display:inline-flex; gap:6px; align-items:center; font-size:12.5px}
+.pfchk input{width:auto}
+.pfimp{max-width:420px; font-size:12.5px}
+/* DB fabrication cost tool */
+.fcmiss{padding:8px 12px; border-radius:6px; font-size:12.5px; border:1px solid color-mix(in srgb, var(--crit) 45%, transparent); background:color-mix(in srgb, var(--crit) 8%, var(--paper))}
+.fctable{min-width:1320px}
+.fctable thead th.fcmch{color:var(--ink)}
+.fctable thead th.fcmh{color:var(--mc); box-shadow:inset 0 3px 0 var(--mc)}
+.fctable .fcsr{text-align:center; color:var(--ink3); font-family:var(--mono, ui-monospace, monospace); font-size:11px}
+.fctable .fcname{width:170px; font-weight:600}
+.fctable .fcmat, .fctable .fcroute{font-size:12px; padding:3px 4px; width:auto}
+.fctable .fcdim{width:60px}
+.fctable td.fcmt{background:color-mix(in srgb, var(--mc) 4%, transparent)}
+.fctable td.fcmt.need{background:color-mix(in srgb, var(--mc) 16%, transparent); box-shadow:inset 0 -2px 0 var(--mc)}
+.fctable .fctime{width:58px}
+.fctable .fcn{text-align:right; white-space:nowrap}
+.fctable .fcout{font-family:var(--mono, ui-monospace, monospace); font-variant-numeric:tabular-nums; font-size:12px}
+.fctable .fcbold{font-weight:700}
+.fctable tr.fcsetup td{background:color-mix(in srgb, var(--sel) 5%, var(--paper)); font-size:12px}
+.fcmcgrid{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px}
+.fcmc{display:grid; gap:2px; padding:8px 10px; border:1px solid var(--frame, var(--line)); border-left:3px solid var(--mc); border-radius:6px; min-width:0}
+.fcmc b{color:var(--mc)}
+.fcmc .pfline{font-size:12px; padding:1px 0}
+.fcrates{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px}
+@media (max-width:820px){ .fcrates{grid-template-columns:minmax(0,1fr)} }
+.fcrcol{display:grid; gap:8px; align-content:start; min-width:0}
+.fcrcol h5{margin:4px 0 0; font:600 11px/1.3 var(--mono, ui-monospace, monospace); letter-spacing:.08em; text-transform:uppercase; color:var(--ink3)}
+.fcrt input{width:100%; min-width:70px}
+.fcrt .fcmname{min-width:110px}
 /* DB costing tool */
 .cofindbox{display:grid; gap:8px; padding:12px; border:1px solid color-mix(in srgb, var(--sel) 35%, var(--line)); border-radius:8px;
   background:color-mix(in srgb, var(--sel) 5%, var(--paper)); min-width:0}
@@ -2111,7 +2186,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "02 Dec 2026 · Prathamesh on-time record from today";
+  var APP_VERSION = "07 Dec 2026 · More process flow operations";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -5768,6 +5843,86 @@ body.cad[data-sec]{--sec:var(--sel)}
         });
       }).catch(function(e){ banner(String(e && e.message || e)); });
   }
+  /* ---------- Legrand special DB handover list (F-DEV-12) ----------
+     Built from the month's order file: one row per DB of the month with its
+     order quantity. Same layout as the company format — logo, format no.,
+     list of documents and the signature block. */
+  var HANDOVER_LOGO = "data:image/jpeg;base64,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";
+  function handoverRows(m){
+    return sdOfMonth(m).slice().sort(function(a, b){
+      var x = parseInt(String(a.sdCode).replace(/\D+/g, ""), 10) || 0, y = parseInt(String(b.sdCode).replace(/\D+/g, ""), 10) || 0;
+      return x - y || String(a.sdCode).localeCompare(String(b.sdCode));
+    });
+  }
+  function downloadHandover(m){
+    var list = handoverRows(m);
+    if(!list.length){ banner("No DBs in the " + monthName(m) + " order yet."); return Promise.resolve(); }
+    banner("Preparing the handover list…");
+    var d = new Date(), dmy = pad(d.getDate()) + "-" + pad(d.getMonth() + 1) + "-" + String(d.getFullYear()).slice(2);
+    return coLoadExcelJs().then(function(ExcelJS){
+      var wb = new ExcelJS.Workbook();
+      var ws = wb.addWorksheet("DB Handover List", {pageSetup:{orientation:"portrait", paperSize:9, fitToPage:true, fitToWidth:1, fitToHeight:0,
+                                 margins:{left:0.5, right:0.5, top:0.6, bottom:0.6, header:0.3, footer:0.3}}});
+      var thin = {style:"thin"}, BOX = {top:thin, left:thin, bottom:thin, right:thin};
+      var F = {name:"Arial", size:10}, FB = {name:"Arial", size:10, bold:true};
+      [16, 34, 14, 20, 26].forEach(function(w, i){ ws.getColumn(i + 1).width = w; });
+      function put(ref, val, font, h){
+        var c = ws.getCell(ref); if(val !== undefined) c.value = val;
+        c.font = font || F; c.border = BOX; c.alignment = {horizontal:h || "center", vertical:"middle", wrapText:true}; return c;
+      }
+      function boxAll(r1, r2){ for(var r = r1; r <= r2; r++) for(var k = 1; k <= 5; k++) put(String.fromCharCode(64 + k) + r); }
+      function ht(r, h){ ws.getRow(r).height = h; }
+      /* header */
+      boxAll(1, 5);
+      ws.mergeCells("A1:A3"); ws.mergeCells("B1:D3");
+      put("B1", "Legrand special DB Handover list", {name:"Arial", size:13, bold:true});
+      put("E1", "Format No - F-DEV-12", F, "left"); put("E2", "REV/Date - 1/29.08.2025", F, "left"); put("E3", "Date : " + dmy, FB, "left");
+      put("A4", "PRODUCT", FB); put("B4", "Legrand", FB); put("C4", "Month", FB);
+      ws.mergeCells("D4:E4"); put("D4", monthName(m), FB);
+      ["Sr. No", "SD CODE", "ORDER QTY", "AVL / NOT", "Remark"].forEach(function(t, i){ put(String.fromCharCode(65 + i) + "5", t, FB); });
+      for(var r = 1; r <= 5; r++) ht(r, 20);
+      ws.addImage(wb.addImage({base64:HANDOVER_LOGO, extension:"jpeg"}), {tl:{col:0.06, row:0.15}, ext:{width:110, height:40}});
+      /* one row per DB */
+      var R = 6;
+      list.forEach(function(sd, i){
+        boxAll(R, R);
+        put("A" + R, i + 1); put("B" + R, sd.sdCode);
+        put("C" + R, +sd.orderQty || +sd.pendingQty || 0).numFmt = "#,##0";
+        ht(R, 20); R++;
+      });
+      var last = R - 1, totQ = list.reduce(function(a, x){ return a + (+x.orderQty || +x.pendingQty || 0); }, 0);
+      boxAll(R, R);
+      put("B" + R, "Total (" + list.length + " DBs)", FB, "right");
+      var tc = put("C" + R, {formula:"SUM(C6:C" + last + ")", result:totQ}, FB); tc.numFmt = "#,##0";
+      ht(R, 20); R++;
+      /* documents to hand over */
+      boxAll(R, R + 6);
+      put("B" + R, "List of Documents to be handover", FB);
+      ws.mergeCells("C" + R + ":D" + R); put("C" + R, "Applicable / Not Applicable", FB); put("E" + R, "Remark", FB);
+      ht(R, 20);
+      ["Job Card", "Change Note", "GA Drawing", "Customer BOM", "NMD Assembly BOM", "Instruction Sheet"].forEach(function(t, i){
+        var rr = R + 1 + i; put("A" + rr, i + 1); put("B" + rr, t, F, "left"); ws.mergeCells("C" + rr + ":D" + rr); ht(rr, 20);
+      });
+      R += 7;
+      /* signatures */
+      boxAll(R, R + 2);
+      put("A" + R, "Date : " + dmy, FB); put("B" + R, "Handed Over To (Production Head)", FB);
+      ws.mergeCells("C" + R + ":D" + R); put("C" + R, "Handed over by (Design)", FB);
+      ws.mergeCells("A" + (R + 1) + ":A" + (R + 2)); ws.mergeCells("B" + (R + 1) + ":B" + (R + 2));
+      ws.mergeCells("C" + (R + 1) + ":D" + (R + 1)); ws.mergeCells("C" + (R + 2) + ":D" + (R + 2));
+      put("C" + (R + 2), "Prathamesh Sangamnere");
+      ht(R, 20); ht(R + 1, 30); ht(R + 2, 22);
+      ws.pageSetup.printArea = "A1:E" + (R + 2);
+      return wb.xlsx.writeBuffer();
+    }).then(function(buf){
+      return claude.use("downloads").then(function(dl){
+        if(!dl) throw new Error("this view cannot save files");
+        return dl.save({filename:"Legrand_Special_DB_Handover_List_" + m + ".xlsx", data:buf,
+                        mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+      });
+    }).then(function(){ banner("Handover list downloaded — " + list.length + " DBs."); setTimeout(function(){ banner(""); }, 3000); },
+            function(e){ banner(e && e.code === "declined" ? "" : "The handover list could not be made (" + (e && e.message || "error") + ")."); });
+  }
   function stepBlocks(sd){
     var cur = currentStep(sd);
     return el("div",{class:"stepblocks"}, (sd.steps || []).map(function(st){
@@ -5839,6 +5994,8 @@ body.cad[data-sec]{--sec:var(--sel)}
             if(!ok) banner("The Excel report could not be saved. Allow the download and try again.");
           });
         }},["Export report to Excel"]),
+        el("button",{class:"btn sm", title:"Legrand special DB handover list (F-DEV-12) with every DB of this month's order and its order quantity",
+          onclick:function(){ downloadHandover(m); }},["Handover list"]),
         canUpload() ? uploadControl(m, true) : null
       ])
     ]));
@@ -9758,6 +9915,1022 @@ body.cad[data-sec]{--sec:var(--sel)}
     return wrap;
   }
 
+  /* ---------- Fabrication process flow ----------
+     One sheet per special DB, like the NON STD PROCESS FLOW file: every part of
+     the DB is a row, every operation a column — tick the operations a part goes
+     through. Downloads as an A4 landscape PDF to print. (Costs are worked out in
+     the separate "DB fabrication cost" tool.) */
+  var PF_OPS = [
+    {k:"std",   g:"",                l:"Standard part"},
+    {k:"shear", g:"",                l:"Shearing"},
+    {k:"laser", g:"",                l:"Laser"},
+    {k:"cpier", g:"TURRET PUNCHING", l:"Piercing"},
+    {k:"cfl",   g:"TURRET PUNCHING", l:"Flaring"},
+    {k:"cko",   g:"TURRET PUNCHING", l:"K'out"},
+    {k:"crib",  g:"TURRET PUNCHING", l:"Rib"},
+    {k:"clour", g:"TURRET PUNCHING", l:"Louver"},
+    {k:"epier", g:"EDEL",            l:"Piercing"},
+    {k:"esq",   g:"EDEL",            l:"Square"},
+    {k:"efl",   g:"EDEL",            l:"Flaring"},
+    {k:"eko",   g:"EDEL",            l:"K'out"},
+    {k:"erib",  g:"EDEL",            l:"Rib"},
+    {k:"eemb",  g:"EDEL",            l:"Emboss"},
+    {k:"pfl",   g:"PRESS",           l:"Flaring"},
+    {k:"pnotch",g:"PRESS",           l:"Door corner notching"},
+    {k:"pknob", g:"PRESS",           l:"Door knob hole"},
+    {k:"ppock", g:"PRESS",           l:"Door logo pocket"},
+    {k:"pemb",  g:"PRESS",           l:"Emboss"},
+    {k:"pearth",g:"PRESS",           l:"Earthing symbol"},
+    {k:"plance",g:"PRESS",           l:"Lancing"},
+    {k:"pclinch",g:"PRESS",          l:"Clinching"},
+    {k:"bend",  g:"",                l:"Bending"},
+    {k:"spot",  g:"",                l:"Spot welding"},
+    {k:"co2",   g:"",                l:"CO2 welding"},
+    {k:"lw",    g:"",                l:"Laser welding"},
+    {k:"tap",   g:"",                l:"Tapping"},
+    {k:"grind", g:"",                l:"Grinding"},
+    {k:"pc",    g:"",                l:"Powder coating"}
+  ];
+  var PF_GROUP_COLOR = {"TURRET PUNCHING":"#2b7fd4", "EDEL":"#7c4dcc", "PRESS":"#d9822b"};
+  function pfOpName(o){ return (o.g ? o.g + " · " : "") + o.l; }
+  function pfId(){ return "p" + Math.random().toString(36).slice(2, 9); }
+  function pfPart(db, name, q, ops){
+    var o = {}; (ops || []).forEach(function(k){ o[k] = true; });
+    return {id:pfId(), db:db || "", name:name || "", q:q == null ? "" : q, cs:"SHEET", ops:o, rm:""};
+  }
+  function pfBlank(){
+    return {id:"", sd:"", db:"", oq:"", date:today(), by:state.who || "", parts:[pfPart("", "", 1), pfPart("", "", 1), pfPart("", "", 1)],
+            bo:"", pack:"", frt:"", oh:"", note:""};
+  }
+  function pfExample(){
+    var D = "CJU DB 1.2MM D2672106 0";
+    var f = pfBlank();
+    f.sd = "SD10299"; f.db = D; f.oq = 1;
+    f.parts = [
+      pfPart(D, "BOX", 1, ["cfl","cko","pfl","pemb","bend","pc"]),
+      pfPart(D, "Top Side Plate", "", ["cfl"]),
+      pfPart(D, "Bottom Side Plate", "", ["cko"]),
+      pfPart(D, "Top Side Plate Part", 2, ["cko","bend","pc"]),
+      pfPart(D, "BRACKET PART 1", 1, ["laser","bend","lw","pc"]),
+      pfPart(D, "BRACKET PART 2", 1, ["laser","bend","lw","pc"]),
+      pfPart(D, "BRACKET PART 3", 1, ["laser","bend","lw","pc"]),
+      pfPart(D, "GI TATA MOD SWITCH SKT", 2, ["cfl","bend"]),
+      pfPart(D, "GI BKT BIG", 1, ["cfl","bend"]),
+      pfPart(D, "GI BKT SMALL 9477", 1, ["cfl","bend"]),
+      pfPart(D, "DOOR PERFORATED", 1, ["laser","bend","co2","grind","pc"])
+    ];
+    return f;
+  }
+  function pfNorm(f){
+    f = f || pfBlank();
+    if(!Array.isArray(f.parts)) f.parts = [];
+    f.parts.forEach(function(p){ if(!p.id) p.id = pfId(); if(!p.ops) p.ops = {}; if(!p.cs) p.cs = "SHEET"; });
+    return f;
+  }
+  function pfLoad(){ try { var v = JSON.parse(localStorage.getItem("pmi_dd_pf") || "null"); if(v && v.parts) return pfNorm(v); } catch(e){} return pfExample(); }
+  function pfSave(f){ try { localStorage.setItem("pmi_dd_pf", JSON.stringify(f)); } catch(e){} }
+  function pfRates(){ return (state.pfRates && state.pfRates.rates) || {}; }
+  function pfCalc(f){
+    var R = pfRates(), n = function(x){ return +x || 0; };
+    var perOp = {}; PF_OPS.forEach(function(o){ perOp[o.k] = 0; });
+    var rows = f.parts.map(function(p){
+      var q = p.q === "" || p.q == null ? 1 : n(p.q), ops = 0, cnt = 0;
+      PF_OPS.forEach(function(o){ if(p.ops[o.k]){ var v = n(R[o.k]) * q; ops += v; perOp[o.k] += v; cnt++; } });
+      return {q:q, ops:ops, rm:n(p.rm), tot:ops + n(p.rm), cnt:cnt};
+    });
+    var sum = function(k){ return rows.reduce(function(a, r){ return a + r[k]; }, 0); };
+    var T = {rm:sum("rm"), ops:sum("ops")};
+    T.parts = T.rm + T.ops;
+    T.base = T.parts + n(f.bo) + n(f.pack) + n(f.frt);
+    T.ohAmt = T.base * n(f.oh) / 100;
+    T.landed = T.base + T.ohAmt;
+    T.order = T.landed * (n(f.oq) || 0);
+    var missing = PF_OPS.filter(function(o){ return f.parts.some(function(p){ return p.ops[o.k]; }) && !(n(R[o.k]) > 0); });
+    return {rows:rows, T:T, perOp:perOp, missing:missing};
+  }
+  function pfTitle(f){ return [f.sd, f.db].filter(Boolean).join(" · ") || "Process flow"; }
+
+  /* team data: saved flows + operation rates */
+  function pfLoadSaved(){
+    if(state.pfLoaded || !state.db) return;
+    state.pfLoaded = true;
+    state.db.collection("flows").get().then(function(snap){
+      state.flows = snap.docs.map(function(d){ var o = Object.assign({}, d.data() || {}); o.id = d.id; return o; });
+      if(state.tab === "tools") render();
+    }).catch(function(){});
+    state.db.doc("config/oprates").get().then(function(sn){
+      if(sn && sn.exists) state.pfRates = sn.data() || {};
+      if(state.tab === "tools") render();
+    }).catch(function(){});
+  }
+  function pfStoreRates(rates){
+    state.pfRates = {rates:rates, by:state.who, at:new Date().toISOString()};
+    if(state.db) state.db.doc("config/oprates").set(state.pfRates).catch(onWriteErr);
+    banner("Operation rates saved for the team."); setTimeout(function(){ banner(""); }, 3000);
+  }
+  function pfStore(f){
+    var id = f.id || ("PF-" + Date.now().toString(36));
+    f.id = id; f.savedBy = state.who; f.savedAt = new Date().toISOString();
+    f.title = pfTitle(f);
+    pfSave(f);
+    state.flows = (state.flows || []).filter(function(x){ return x.id !== id; }).concat([JSON.parse(JSON.stringify(f))]);
+    if(state.db) state.db.doc("flows/" + id).set(f).catch(onWriteErr);
+    banner("Process flow saved — " + pfTitle(f) + "."); setTimeout(function(){ banner(""); }, 3500);
+    render();
+  }
+
+  /* special DBs of the recent months, to pick an SD code from */
+  function pfSdChoices(){
+    var seen = {}, out = [];
+    (state.sdbs || []).slice().sort(function(a, b){ return String(b.month).localeCompare(String(a.month)); }).forEach(function(x){
+      if(isDropped(x)) return;
+      var k = sdKey(x.sdCode); if(seen[k]) return; seen[k] = 1; out.push(x);
+    });
+    return out;
+  }
+  /* parts from a costing (draft or saved): one costing variant → the fabrication rows of it */
+  function pfCostingChoices(){
+    var list = [], seen = {};
+    var add = function(c, src){
+      c = coNorm(JSON.parse(JSON.stringify(c)));
+      c.variants.forEach(function(v){
+        var key = (c.id || "draft") + "|" + v.id; if(seen[key]) return; seen[key] = 1;
+        var n = c.fab.filter(function(x){ return x.vid === v.id; }).length;
+        if(n) list.push({key:key, c:c, v:v, label:(coVarCode(v) || coTitle(c)) + " · " + (v.desc || c.desc || "") + " — " + n + " parts (" + src + ")"});
+      });
+    };
+    try { add(coLoad(), "costing on screen"); } catch(e){}
+    (state.costings || []).slice().sort(function(a, b){ return String(b.savedAt).localeCompare(String(a.savedAt)); }).forEach(function(c){ try { add(c, "saved"); } catch(e){} });
+    return list;
+  }
+  function pfFromCosting(f, ch){
+    var c = ch.c, v = ch.v, db = v.desc || c.desc || f.db || "";
+    var parts = [];
+    c.fab.forEach(function(x, i){
+      if(x.vid !== v.id) return;
+      var p = pfPart(db, x.d || "", +x.q || 1);
+      if(x.coat !== false) p.ops.pc = true;
+      parts.push(p);
+    });
+    f.parts = parts;
+    if(!f.sd) f.sd = coVarCode(v) || "";
+    if(!f.db) f.db = db;
+    if(!f.oq && +c.qty) f.oq = +c.qty;
+    return parts.length;
+  }
+
+  function processFlowCard(){
+    pfLoadSaved(); coLoadSaved();
+    var f = pfNorm(pfLoad());
+    var card = el("div",{class:"card cocard pfcard"});
+    var r = pfCalc(f);
+    var money = function(x){ return "₹ " + (+x || 0).toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}); };
+    var live = [];
+    function L(fn, cls){ var s = el("span",{class:cls || ""}); s.textContent = fn(r); live.push([s, fn]); return s; }
+    function refresh(){ pfSave(f); r = pfCalc(f); live.forEach(function(x){ x[0].textContent = x[1](r); }); }
+    function txt(obj, key, attrs){
+      var i = el("input", Object.assign({type:"text", value:obj[key] == null ? "" : obj[key]}, attrs || {}));
+      i.addEventListener("input", function(){ obj[key] = i.value; refresh(); });
+      return i;
+    }
+    function num(obj, key, attrs){ return xlNum(obj, key, Object.assign({}, attrs || {}), refresh); }
+
+    card.appendChild(el("div",{class:"cardhead"},[
+      el("h3",{},["Fabrication process flow"]),
+      el("p",{class:"muted", style:"margin:0;font-size:12.5px"},["Tick the operations of every part, then download the flow as a PDF to print."]),
+      el("div",{class:"spacer", style:"flex:1"}),
+      el("button",{class:"btn sm", type:"button", onclick:function(){ pfStore(f); }},["Save for the team"]),
+      el("button",{class:"btn sm primary", type:"button", onclick:function(){ pfPdf(f, false); }},["⤓ Download PDF"])
+    ]));
+    var body = el("div",{class:"cardbody cobody"});
+    card.appendChild(body);
+
+    /* head: SD code (pick from special DBs), description, order qty */
+    var sds = pfSdChoices();
+    var sdList = el("datalist",{id:"pfSdList"}, sds.slice(0, 300).map(function(x){ return el("option",{value:x.sdCode},[(x.desc || "") + " · " + monthName(x.month)]); }));
+    var sdIn = el("input",{type:"text", list:"pfSdList", value:f.sd || "", placeholder:"e.g. SD10299", autocomplete:"off", class:"pfsd"});
+    sdIn.addEventListener("input", function(){ f.sd = sdIn.value; refresh(); });
+    sdIn.addEventListener("change", function(){
+      var hit = sds.filter(function(x){ return sdKey(x.sdCode) === sdKey(sdIn.value); })[0];
+      if(hit){
+        var old = f.db;
+        f.sd = hit.sdCode; if(hit.desc) f.db = hit.desc; if(+hit.orderQty) f.oq = +hit.orderQty;
+        f.parts.forEach(function(p){ if(!p.db || p.db === old) p.db = f.db; });
+        pfSave(f); render();
+      }
+    });
+    var dbIn = el("input",{type:"text", value:f.db || "", placeholder:"e.g. CJU DB 1.2MM D2672106 0"});
+    dbIn.addEventListener("input", function(){
+      var old = f.db; f.db = dbIn.value;
+      f.parts.forEach(function(p, i){ if(!p.db || p.db === old){ p.db = f.db; var c = document.querySelector('.pftable input.pfdb[data-i="' + i + '"]'); if(c) c.value = f.db; } });
+      refresh();
+    });
+    body.appendChild(el("div",{class:"formgrid cohead"},[
+      el("div",{class:"field"},[el("label",{},["SD code"]), sdIn, sdList]),
+      el("div",{class:"field cowide"},[el("label",{},["DB description"]), dbIn]),
+      el("div",{class:"field"},[el("label",{},["Date"]), (function(){ var i = el("input",{type:"date", value:f.date || ""}); i.addEventListener("input", function(){ f.date = i.value; refresh(); }); return i; })()]),
+      el("div",{class:"field"},[el("label",{},["Order qty (DBs)"]), num(f, "oq")])
+    ]));
+
+    /* summary strip */
+    body.appendChild(el("div",{class:"costrip"},[
+      el("div",{},[el("span",{},["Parts"]), L(function(){ return String(f.parts.filter(function(p){ return p.name; }).length); })]),
+      el("div",{},[el("span",{},["Operations ticked"]), L(function(rr){ return String(rr.rows.reduce(function(a, x){ return a + x.cnt; }, 0)); })]),
+      el("div",{},[el("span",{},["Operations used"]), L(function(){ return String(PF_OPS.filter(function(o){ return f.parts.some(function(p){ return p.ops[o.k]; }); }).length) + " of " + PF_OPS.length; })]),
+      el("div",{},[el("span",{},["Order qty"]), L(function(){ return String(+f.oq || "—"); })])
+    ]));
+
+    /* import parts */
+    var chs = pfCostingChoices();
+    if(chs.length){
+      var sel = el("select",{class:"pfimp"}, [el("option",{value:""},["Take parts from a costing…"])].concat(chs.slice(0, 60).map(function(ch){ return el("option",{value:ch.key},[ch.label]); })));
+      body.appendChild(el("div",{class:"corowtools"},[
+        el("b",{},["Parts from DB costing"]), sel,
+        el("button",{class:"btn sm", type:"button", onclick:function(){
+          var ch = chs.filter(function(x){ return x.key === sel.value; })[0];
+          if(!ch){ banner("Pick a costing first."); setTimeout(function(){ banner(""); }, 2500); return; }
+          if(state.pfImpAsk !== ch.key && f.parts.some(function(p){ return p.name; })){ state.pfImpAsk = ch.key; banner("This replaces the parts in the table. Press “Take parts” again to go ahead."); return; }
+          state.pfImpAsk = null;
+          var n = pfFromCosting(f, ch); pfSave(f); render();
+          banner(n + " parts taken from the costing, with their material cost and bought-out items. Now tick the operations."); setTimeout(function(){ banner(""); }, 5000);
+        }},["Take parts"]),
+        el("span",{class:"muted cohint"},["Fills the part names and qty from the costing (powder-coated parts get Powder coating ticked)."])
+      ]));
+    }
+
+    /* the process flow table */
+    var groups = [], last = null;
+    PF_OPS.forEach(function(o){ if(o.g && last && last.g === o.g) last.n++; else { last = {g:o.g, n:1, o:o}; groups.push(last); } });
+    var h1 = el("tr",{},[
+      el("th",{rowspan:"2", class:"pfc-db"},["DB description"]),
+      el("th",{rowspan:"2", class:"pfc-part"},["Part / operation"]),
+      el("th",{rowspan:"2", class:"pfc-q"},["Qty"]),
+      el("th",{rowspan:"2", class:"pfc-cs"},["Coil / sheet"])
+    ].concat(groups.map(function(gr){
+      if(gr.g) return el("th",{colspan:String(gr.n), class:"pfgrp", style:"--gc:" + PF_GROUP_COLOR[gr.g]},[gr.g]);
+      return el("th",{rowspan:"2", class:"pfop pfvert", title:"Click to tick / untick for every part", "data-k":gr.o.k}, [el("span",{},[gr.o.l])]);
+    })).concat([
+      el("th",{rowspan:"2"},[""])
+    ]));
+    var h2 = el("tr",{}, PF_OPS.filter(function(o){ return o.g; }).map(function(o){
+      return el("th",{class:"pfop pfvert pfsub", style:"--gc:" + PF_GROUP_COLOR[o.g], title:"Click to tick / untick for every part", "data-k":o.k}, [el("span",{},[o.l])]);
+    }));
+    var tb = el("tbody");
+    var table = el("table",{class:"cotable pftable"},[el("thead",{},[h1, h2]), tb]);
+    table.addEventListener("click", function(e){
+      var th = e.target.closest && e.target.closest("th.pfop"); if(!th) return;
+      var k = th.getAttribute("data-k"), named = f.parts.filter(function(p){ return p.name; });
+      var all = named.length && named.every(function(p){ return p.ops[k]; });
+      named.forEach(function(p){ if(all) delete p.ops[k]; else p.ops[k] = true; });
+      pfSave(f); render();
+    });
+    f.parts.forEach(function(p, i){
+      var rr = function(x){ return x.rows[i] || {ops:0, tot:0}; };
+      var dbc = el("input",{type:"text", class:"pfdb", "data-i":String(i), value:p.db || "", placeholder:f.db || "DB description"});
+      dbc.addEventListener("input", function(){ p.db = dbc.value; refresh(); });
+      var cs = el("select",{class:"pfcs"}, ["SHEET", "COIL", "BOUGHT OUT"].map(function(v){ return el("option",{value:v, selected:p.cs === v ? "selected" : null},[v]); }));
+      cs.addEventListener("change", function(){ p.cs = cs.value; refresh(); });
+      var tr = el("tr",{},[
+        el("td",{class:"pfc-db"},[dbc]),
+        el("td",{class:"pfc-part"},[txt(p, "name", {placeholder:"Part name", class:"pfname"})]),
+        el("td",{class:"pfc-q"},[txt(p, "q", {class:"pfq", inputmode:"decimal"})]),
+        el("td",{class:"pfc-cs"},[cs])
+      ].concat(PF_OPS.map(function(o){
+        var b = el("button",{type:"button", class:"pftick" + (p.ops[o.k] ? " on" : ""), "aria-pressed":p.ops[o.k] ? "true" : "false",
+          "aria-label":(p.name || "Part " + (i + 1)) + " — " + pfOpName(o), title:pfOpName(o), style:o.g ? "--gc:" + PF_GROUP_COLOR[o.g] : null},[p.ops[o.k] ? "Y" : ""]);
+        b.addEventListener("click", function(){
+          if(p.ops[o.k]) delete p.ops[o.k]; else p.ops[o.k] = true;
+          b.classList.toggle("on", !!p.ops[o.k]); b.textContent = p.ops[o.k] ? "Y" : ""; b.setAttribute("aria-pressed", p.ops[o.k] ? "true" : "false");
+          refresh();
+        });
+        return el("td",{class:"pftd" + (o.g ? " g" : "")},[b]);
+      })).concat([
+        el("td",{class:"pfrowact"},[
+          el("button",{class:"btn sm ghost", type:"button", title:"Copy this part below", onclick:function(){
+            var cp = JSON.parse(JSON.stringify(p)); cp.id = pfId(); f.parts.splice(i + 1, 0, cp); pfSave(f); render(); }},["⧉"]),
+          el("button",{class:"btn sm ghost", type:"button", title:"Remove this part", onclick:function(){ f.parts.splice(i, 1); pfSave(f); render(); }},["✕"])
+        ])
+      ]));
+      tb.appendChild(tr);
+    });
+    tb.appendChild(el("tr",{class:"pftot"},[
+      el("td",{colspan:"4", style:"text-align:right"},["Parts per operation"])
+    ].concat(PF_OPS.map(function(o){ return el("td",{class:"pftd pfcnt"},[L(function(){ var n = f.parts.filter(function(p){ return p.ops[o.k]; }).length; return n ? String(n) : ""; })]); })).concat([
+      el("td")
+    ])));
+    body.appendChild(el("div",{class:"tablewrap pfwrap"},[table]));
+    body.appendChild(el("div",{class:"coacts"},[
+      el("button",{class:"btn sm", type:"button", onclick:function(){
+        f.parts.push(pfPart(f.db, "", 1)); pfSave(f); render();
+        setTimeout(function(){ var a = document.querySelectorAll(".pftable .pfname"); if(a.length) a[a.length - 1].focus(); }, 30);
+      }},["+ Add part"]),
+      el("span",{class:"muted", style:"font-size:12px"},["Tip: click an operation heading to tick it for every part. Qty is per DB; blank qty counts as 1."])
+    ]));
+
+    /* actions */
+    body.appendChild(el("div",{class:"coacts"},[
+      el("button",{class:"btn sm primary", type:"button", onclick:function(){ pfPdf(f, false); }},["⤓ Download process flow PDF"]),
+      el("span",{style:"flex:1"}),
+      el("button",{class:"btn sm ghost", type:"button", onclick:function(){ pfSave(pfBlank()); render(); }},["New flow"]),
+      el("button",{class:"btn sm ghost", type:"button", onclick:function(){ var n = JSON.parse(JSON.stringify(f)); n.id = ""; n.sd = (f.sd || "") + " copy"; n.date = today(); pfSave(n); render(); }},["Copy as new"]),
+      el("button",{class:"btn sm ghost", type:"button", onclick:function(){ pfSave(pfExample()); render(); }},["Load example SD10299"]),
+      el("span",{class:"muted", style:"font-size:12px"},[f.id ? "Saved · " + fmtDate(String(f.savedAt || "").slice(0, 10)) : "Not saved for the team yet"])
+    ]));
+
+    /* saved flows */
+    var saved = (state.flows || []).slice().sort(function(a, b){ return String(b.savedAt).localeCompare(String(a.savedAt)); });
+    if(saved.length){
+      body.appendChild(el("div",{class:"frsaved"},[ el("h4",{},["Saved process flows"]),
+        el("div",{class:"card"}, saved.slice(0, 50).map(function(s){
+          return el("div",{class:"task"},[
+            el("div",{class:"taskmain"},[ el("div",{class:"tt"},[s.title || pfTitle(s)]),
+              el("div",{class:"tmeta"},[
+                el("span",{class:"chip today"},[(s.parts || []).length + " parts"]),
+                el("span",{class:"chip plain"},[memberName(s.savedBy) + " · " + fmtDate(String(s.savedAt || "").slice(0, 10))]) ]) ]),
+            el("div",{class:"taskact"},[
+              el("button",{class:"btn sm", type:"button", onclick:function(){ pfSave(pfNorm(JSON.parse(JSON.stringify(s)))); render(); window.scrollTo({top:0}); }},["Open"]),
+              el("button",{class:"btn sm ghost", type:"button", onclick:function(){ pfPdf(pfNorm(JSON.parse(JSON.stringify(s))), false); }},["PDF"]),
+              el("button",{class:"btn sm ghost", type:"button", title:"Delete this saved flow", onclick:function(){
+                if(state.pfDel !== s.id){ state.pfDel = s.id; render(); return; }
+                state.pfDel = null; state.flows = state.flows.filter(function(x){ return x.id !== s.id; });
+                if(state.db) state.db.doc("flows/" + s.id).delete().catch(onWriteErr); render();
+              }},[state.pfDel === s.id ? "Sure? Delete" : "Delete"])
+            ])
+          ]);
+        })) ]));
+    }
+    return card;
+  }
+
+  /* ----- PDF (jsPDF, loaded only when needed) ----- */
+  function pfLoadPdf(){
+    if(window.jspdf && window.jspdf.jsPDF) return Promise.resolve(window.jspdf.jsPDF);
+    if(pfLoadPdf.p) return pfLoadPdf.p;
+    pfLoadPdf.p = new Promise(function(ok, bad){
+      var s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+      s.onload = function(){ window.jspdf && window.jspdf.jsPDF ? ok(window.jspdf.jsPDF) : bad(new Error("PDF writer missing")); };
+      s.onerror = function(){ pfLoadPdf.p = null; bad(new Error("Could not load the PDF writer")); };
+      document.head.appendChild(s);
+    });
+    return pfLoadPdf.p;
+  }
+  function pfPdfDoc(jsPDF, f, withCost){
+    var doc = new jsPDF({orientation:"landscape", unit:"mm", format:"a4"});
+    var PW = 297, PH = 210, M = 8, r = pfCalc(f);
+    var parts = f.parts.filter(function(p){ return p.name || PF_OPS.some(function(o){ return p.ops[o.k]; }); });
+    var wDb = 34, wPart = 34, wQ = 8, wCs = 13, wCost = withCost ? 17 : 0;
+    var fixed = wDb + wPart + wQ + wCs + wCost * 2;
+    var wOp = (PW - 2 * M - fixed) / PF_OPS.length;
+    var xOp0 = M + wDb + wPart + wQ + wCs;
+    var hdrH1 = 7, hdrH2 = 30, rowH = 8.2;
+    var ink = [21, 32, 31], grey = [110, 120, 118];
+    doc.setLineWidth(0.2); doc.setDrawColor(40, 40, 40);
+    function cellText(t, x, y, w, h, o){
+      o = o || {};
+      doc.setFont("helvetica", o.bold ? "bold" : "normal"); doc.setFontSize(o.size || 6.5);
+      var lines = doc.splitTextToSize(String(t == null ? "" : t), w - 1.6).slice(0, o.max || 2);
+      var lh = (o.size || 6.5) * 0.38, ty = y + h / 2 - (lines.length - 1) * lh / 2 + lh * 0.35;
+      lines.forEach(function(s, i){
+        var tx = o.align === "left" ? x + 1 : o.align === "right" ? x + w - 1 : x + w / 2;
+        doc.text(s, tx, ty + i * lh, {align:o.align === "left" ? "left" : o.align === "right" ? "right" : "center"});
+      });
+    }
+    var page = 1, y;
+    function header(){
+      y = M;
+      /* title band */
+      doc.setFillColor(242, 244, 243); doc.rect(M, y, PW - 2 * M, 9, "FD");
+      doc.setTextColor(ink[0], ink[1], ink[2]);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(11);
+      doc.text("NON STD PROCESS FLOW", M + 2, y + 6);
+      doc.setFontSize(12); doc.text(f.sd || "—", PW / 2, y + 6.2, {align:"center"});
+      doc.setFont("helvetica", "normal"); doc.setFontSize(7.5);
+      doc.text([f.db ? f.db : "", (+f.oq ? "Order qty " + f.oq + "  ·  " : "") + "Date " + (f.date ? fmtDate(f.date) : fmtDate(today()))].filter(Boolean).join("   ·   "),
+               PW - M - 2, y + 6, {align:"right"});
+      y += 9;
+      /* column heads */
+      var Y1 = y, Y2 = y + hdrH1, H = hdrH1 + hdrH2;
+      var x = M;
+      [["DB Description", wDb], ["DB Description", wPart], ["QTY", wQ], ["COIL / SHEET", wCs]].forEach(function(c, i){
+        doc.rect(x, Y1, c[1], i === 1 ? hdrH1 + hdrH2 - 7 : H);
+        cellText(c[0], x, Y1, c[1], i === 1 ? H - 7 : H, {bold:true, size:6.8});
+        x += c[1];
+      });
+      /* "OPRATION" strip under the part heading, as in the company sheet */
+      doc.rect(M + wDb, Y1 + H - 7, wPart, 7); cellText("OPRATION", M + wDb, Y1 + H - 7, wPart, 7, {bold:true, size:6.5});
+      var i = 0;
+      while(i < PF_OPS.length){
+        var o = PF_OPS[i], xo = xOp0 + i * wOp;
+        if(o.g){
+          var n = 0; while(i + n < PF_OPS.length && PF_OPS[i + n].g === o.g) n++;
+          doc.rect(xo, Y1, n * wOp, hdrH1); cellText(o.g, xo, Y1, n * wOp, hdrH1, {bold:true, size:6.8});
+          for(var j = 0; j < n; j++){
+            var xs = xo + j * wOp; doc.rect(xs, Y2, wOp, hdrH2);
+            doc.setFont("helvetica", "bold"); doc.setFontSize(5.6);
+            doc.text(PF_OPS[i + j].l.toUpperCase(), xs + wOp / 2 + 0.9, Y2 + hdrH2 - 1.5, {angle:90});
+          }
+          i += n;
+        } else {
+          doc.rect(xo, Y1, wOp, H);
+          doc.setFont("helvetica", "bold"); doc.setFontSize(5.8);
+          doc.text(o.l.toUpperCase(), xo + wOp / 2 + 1, Y1 + H - 1.5, {angle:90});
+          i++;
+        }
+      }
+      if(withCost){
+        var xc = xOp0 + PF_OPS.length * wOp;
+        [["MATERIAL Rs", wCost], ["OPERATIONS Rs", wCost]].forEach(function(c){ doc.rect(xc, Y1, c[1], H); cellText(c[0], xc, Y1, c[1], H, {bold:true, size:6.2}); xc += c[1]; });
+      }
+      y = Y1 + H;
+    }
+    function footer(){
+      doc.setFont("helvetica", "normal"); doc.setFontSize(6.5); doc.setTextColor(grey[0], grey[1], grey[2]);
+      doc.text("NMD Development Desk · Fabrication process flow · " + (f.sd || "") + " · page " + page, M, PH - 4);
+      doc.setTextColor(ink[0], ink[1], ink[2]);
+    }
+    header();
+    var signH = 16, costH = withCost ? 34 : 0;
+    parts.forEach(function(p, pi){
+      if(y + rowH > PH - M - 6){ footer(); doc.addPage(); page++; header(); }
+      var x = M;
+      [[p.db || f.db || "", wDb, {align:"left", size:6}], [p.name, wPart, {align:"left", bold:true}], [p.q, wQ, {bold:true}], [p.cs || "SHEET", wCs, {bold:true, size:6}]].forEach(function(c){
+        doc.rect(x, y, c[1], rowH); cellText(c[0], x, y, c[1], rowH, c[2]); x += c[1];
+      });
+      PF_OPS.forEach(function(o, k){
+        var xo = xOp0 + k * wOp; doc.rect(xo, y, wOp, rowH);
+        if(p.ops[o.k]) cellText("Y", xo, y, wOp, rowH, {bold:true, size:7.5});
+      });
+      if(withCost){
+        var xc = xOp0 + PF_OPS.length * wOp, rr = r.rows[f.parts.indexOf(p)] || {rm:0, ops:0};
+        doc.rect(xc, y, wCost, rowH); cellText(rr.rm ? rr.rm.toFixed(2) : "", xc, y, wCost, rowH, {align:"right"});
+        doc.rect(xc + wCost, y, wCost, rowH); cellText(rr.ops ? rr.ops.toFixed(2) : "", xc + wCost, y, wCost, rowH, {align:"right"});
+      }
+      y += rowH;
+    });
+    /* landed cost box + signatures */
+    if(y + 4 + Math.max(signH, costH) > PH - M - 4){ footer(); doc.addPage(); page++; y = M; }
+    y += 4;
+    var fmt = function(v){ return "Rs " + (+v || 0).toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}); };
+    if(withCost){
+      var bw = 92, bx = PW - M - bw, by = y, lines = [
+        ["Material (parts)", fmt(r.T.rm)], ["Operations", fmt(r.T.ops)], ["Bought-out items", fmt(f.bo)], ["Packing + freight", fmt((+f.pack || 0) + (+f.frt || 0))],
+        ["Overheads & margin " + (+f.oh || 0) + "%", fmt(r.T.ohAmt)], ["LANDED COST / DB", fmt(r.T.landed)], ["Order value (x " + (+f.oq || 0) + ")", fmt(r.T.order)]];
+      doc.rect(bx, by, bw, lines.length * 4.6 + 1);
+      lines.forEach(function(l, i){
+        var yy = by + 4 + i * 4.6, big = i === 5;
+        doc.setFont("helvetica", big ? "bold" : "normal"); doc.setFontSize(big ? 8 : 7);
+        doc.text(l[0], bx + 2, yy); doc.text(l[1], bx + bw - 2, yy, {align:"right"});
+        if(big){ doc.line(bx, yy - 3.4, bx + bw, yy - 3.4); }
+      });
+    }
+    var sw = 52;
+    ["Prepared by (Design)", "Checked by", "Approved by (Production)"].forEach(function(t, i){
+      var sx = M + i * (sw + 6);
+      doc.rect(sx, y, sw, signH);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(6.5); doc.text(t, sx + 1.5, y + 3.5);
+      if(i === 0){ doc.setFont("helvetica", "normal"); doc.setFontSize(7.5); doc.text(memberName(f.by || state.who) || "", sx + 1.5, y + signH - 2.5); }
+    });
+    footer();
+    return doc;
+  }
+  function pfPdf(f, withCost){
+    var parts = f.parts.filter(function(p){ return p.name; });
+    if(!parts.length){ banner("Add at least one part first."); setTimeout(function(){ banner(""); }, 2500); return Promise.resolve(); }
+    banner("Making the process flow PDF…");
+    return pfLoadPdf().then(function(jsPDF){
+      var doc = pfPdfDoc(jsPDF, f, withCost), buf = doc.output("arraybuffer");
+      return claude.use("downloads").then(function(d){
+        if(!d) throw new Error("this view cannot save files");
+        return d.save({filename:"Process_Flow_" + String(f.sd || "DB").replace(/[^\w\-]+/g, "_") + "_" + today() + ".pdf", data:buf, mimeType:"application/pdf"});
+      });
+    }).then(function(){ banner("Process flow PDF downloaded — open it and print (A4 landscape)."); setTimeout(function(){ banner(""); }, 4000); },
+            function(e){ banner(e && e.code === "declined" ? "" : "The PDF could not be made (" + (e && e.message || "error") + "). Check the internet connection and try again."); });
+  }
+
+  /* ---------- DB fabrication cost ----------
+     Fabrication cost of one DB, part by part:
+       net weight   = L × W × T × qty × density            (blank size, mm)
+       gross weight = net × (1 + scrap %)                   scrap % of the cutting route — turret or laser
+       material ₹   = gross × rate − scrap kg × scrap sale rate
+       machine time = minutes per piece × qty  (Turret, Laser, EDEL, Press) + job setup ÷ order qty
+       operating ₹  = hours × machine operating rate (power, tooling, upkeep)
+       manpower ₹   = hours × operators on the machine × manpower rate
+     Rates are kept once for the whole team (config/fabrates). Report downloads as PDF. */
+  var FC_MC = [
+    {k:"T", l:"Turret", c:"#2b7fd4"},
+    {k:"L", l:"Laser",  c:"#c0392b"},
+    {k:"E", l:"EDEL",   c:"#7c4dcc"},
+    {k:"P", l:"Press",  c:"#d9822b"}
+  ];
+  function fcId(){ return "f" + Math.random().toString(36).slice(2, 9); }
+  function fcPart(o){ return Object.assign({id:fcId(), name:"", mat:"CRCA", T:"", L:"", W:"", q:1, route:"T", tT:"", tL:"", tE:"", tP:""}, o || {}); }
+  function fcBlank(){ return {id:"", sd:"", db:"", oq:"", date:today(), by:state.who || "", parts:[fcPart(), fcPart(), fcPart()], setup:{T:"", L:"", E:"", P:""}}; }
+  function fcExample(){
+    var f = fcBlank();
+    f.sd = "SD10299"; f.db = "CJU DB 1.2MM D2672106 0"; f.oq = 24;
+    f.parts = [
+      fcPart({name:"BOX", T:1.2, L:620, W:540, q:1, route:"T", tT:4, tP:1.5}),
+      fcPart({name:"Top Side Plate", T:1.2, L:300, W:120, q:1, route:"T", tT:1}),
+      fcPart({name:"Bottom Side Plate", T:1.2, L:300, W:120, q:1, route:"T", tT:1}),
+      fcPart({name:"Top Side Plate Part", T:1.2, L:220, W:90, q:2, route:"T", tT:0.8}),
+      fcPart({name:"BRACKET PART 1", T:1.2, L:180, W:60, q:1, route:"L", tL:0.6}),
+      fcPart({name:"BRACKET PART 2", T:1.2, L:180, W:60, q:1, route:"L", tL:0.6}),
+      fcPart({name:"BRACKET PART 3", T:1.2, L:180, W:60, q:1, route:"L", tL:0.6}),
+      fcPart({name:"GI TATA MOD SWITCH SKT", mat:"GI", T:1.2, L:160, W:70, q:2, route:"T", tT:0.7}),
+      fcPart({name:"GI BKT BIG", mat:"GI", T:1.2, L:200, W:80, q:1, route:"T", tT:0.6}),
+      fcPart({name:"GI BKT SMALL 9477", mat:"GI", T:1.2, L:120, W:60, q:1, route:"T", tT:0.5}),
+      fcPart({name:"DOOR PERFORATED", T:1.2, L:600, W:500, q:1, route:"L", tL:6, tE:1})
+    ];
+    f.setup = {T:30, L:15, E:20, P:30};
+    return f;
+  }
+  function fcNorm(f){
+    f = f || fcBlank();
+    if(!Array.isArray(f.parts)) f.parts = [];
+    f.parts = f.parts.map(function(p){ return fcPart(p); });
+    f.setup = Object.assign({T:"", L:"", E:"", P:""}, f.setup || {});
+    return f;
+  }
+  function fcLoad(){ try { var v = JSON.parse(localStorage.getItem("pmi_dd_fc") || "null"); if(v && v.parts) return fcNorm(v); } catch(e){} return fcExample(); }
+  function fcSave(f){ try { localStorage.setItem("pmi_dd_fc", JSON.stringify(f)); } catch(e){} }
+  function fcRatesBlank(){
+    var crca = "";
+    try { crca = +coLoad().rates.crca || ""; } catch(e){}
+    return {mats:[{n:"CRCA", r:crca, d:7.86}, {n:"GI", r:"", d:7.86}, {n:"SS 304", r:"", d:7.93}, {n:"Aluminium", r:"", d:2.70}],
+            scrapT:"", scrapL:"", scrapR:"", lab:"", mc:{T:{op:"", men:1}, L:{op:"", men:1}, E:{op:"", men:1}, P:{op:"", men:1}}};
+  }
+  function fcRates(){
+    var R = state.fcRates && state.fcRates.mats ? state.fcRates : fcRatesBlank();
+    R.mc = R.mc || {}; FC_MC.forEach(function(m){ R.mc[m.k] = Object.assign({op:"", men:1}, R.mc[m.k] || {}); });
+    return R;
+  }
+  function fcMat(R, name){ return R.mats.filter(function(m){ return m.n === name; })[0] || R.mats[0] || {n:name, r:0, d:7.86}; }
+  function fcCalc(f, R){
+    R = R || fcRates();
+    var n = function(x){ return +x || 0; }, lab = n(R.lab);
+    var mcT = {}; FC_MC.forEach(function(m){ mcT[m.k] = {min:0, op:0, man:0}; });
+    var rows = f.parts.map(function(p){
+      var m = fcMat(R, p.mat), q = p.q === "" || p.q == null ? 1 : n(p.q);
+      var net = n(p.L) * n(p.W) * n(p.T) * q * n(m.d || 7.86) / 1e6;
+      var s = p.route === "L" ? n(R.scrapL) : p.route === "T" ? n(R.scrapT) : 0;
+      var gross = net * (1 + s / 100), scr = gross - net;
+      var mat = gross * n(m.r) - scr * n(R.scrapR);
+      var op = 0, man = 0, per = {};
+      FC_MC.forEach(function(mc){
+        var min = n(p["t" + mc.k]) * q, rate = R.mc[mc.k];
+        var o = min / 60 * n(rate.op), w = min / 60 * n(rate.men) * lab;
+        per[mc.k] = {min:min, op:o, man:w}; op += o; man += w;
+        mcT[mc.k].min += min; mcT[mc.k].op += o; mcT[mc.k].man += w;
+      });
+      return {q:q, net:net, s:s, gross:gross, scr:scr, mat:mat, op:op, man:man, per:per, tot:mat + op + man, rate:n(m.r)};
+    });
+    /* job setup, shared over the order qty */
+    var oq = n(f.oq) || 1, setup = {op:0, man:0, min:0};
+    FC_MC.forEach(function(mc){
+      var min = n(f.setup[mc.k]) / oq, rate = R.mc[mc.k];
+      var o = min / 60 * n(rate.op), w = min / 60 * n(rate.men) * lab;
+      setup.min += min; setup.op += o; setup.man += w;
+      mcT[mc.k].min += min; mcT[mc.k].op += o; mcT[mc.k].man += w; mcT[mc.k].setup = min;
+    });
+    var sum = function(k){ return rows.reduce(function(a, r){ return a + r[k]; }, 0); };
+    var T = {net:sum("net"), gross:sum("gross"), scr:sum("scr"), mat:sum("mat"), op:sum("op") + setup.op, man:sum("man") + setup.man};
+    T.total = T.mat + T.op + T.man;
+    T.order = T.total * (n(f.oq) || 0);
+    /* rates still missing for what is used */
+    var miss = [];
+    f.parts.forEach(function(p, i){ var m = fcMat(R, p.mat); if(rows[i].net > 0 && !(n(m.r) > 0) && miss.indexOf(m.n + " rate") < 0) miss.push(m.n + " rate"); });
+    if(f.parts.some(function(p){ return p.route === "T" && n(p.L); }) && R.scrapT === "") miss.push("turret scrap %");
+    if(f.parts.some(function(p){ return p.route === "L" && n(p.L); }) && R.scrapL === "") miss.push("laser scrap %");
+    FC_MC.forEach(function(mc){ if(mcT[mc.k].min > 0 && !(n(R.mc[mc.k].op) > 0)) miss.push(mc.l + " operating rate"); });
+    if(FC_MC.some(function(mc){ return mcT[mc.k].min > 0; }) && !(lab > 0)) miss.push("manpower rate");
+    return {rows:rows, T:T, mc:mcT, setup:setup, miss:miss, R:R};
+  }
+  function fcTitle(f){ return [f.sd, f.db].filter(Boolean).join(" · ") || "DB fabrication cost"; }
+
+  function fcLoadSaved(){
+    if(state.fcLoaded || !state.db) return;
+    state.fcLoaded = true;
+    state.db.collection("fabcosts").get().then(function(snap){
+      state.fabcosts = snap.docs.map(function(d){ var o = Object.assign({}, d.data() || {}); o.id = d.id; return o; });
+      if(state.tab === "tools") render();
+    }).catch(function(){});
+    state.db.doc("config/fabrates").get().then(function(sn){
+      if(sn && sn.exists){ state.fcRates = sn.data() || null; state.fcRatesDraft = null; }
+      if(state.tab === "tools") render();
+    }).catch(function(){});
+  }
+  function fcStore(f){
+    var id = f.id || ("FC-" + Date.now().toString(36));
+    f.id = id; f.savedBy = state.who; f.savedAt = new Date().toISOString();
+    var r = fcCalc(f, state.fcRatesDraft || undefined); f.total = r.T.total; f.title = fcTitle(f);
+    fcSave(f);
+    state.fabcosts = (state.fabcosts || []).filter(function(x){ return x.id !== id; }).concat([JSON.parse(JSON.stringify(f))]);
+    if(state.db) state.db.doc("fabcosts/" + id).set(f).catch(onWriteErr);
+    banner("Fabrication cost saved — " + fcTitle(f) + " · ₹" + r.T.total.toFixed(2) + " per DB."); setTimeout(function(){ banner(""); }, 4000);
+    render();
+  }
+  /* parts from a costing (blank sizes) or from a process flow (names, laser/turret, which machines) */
+  function fcFromCosting(f, ch){
+    var c = ch.c, v = ch.v;
+    f.parts = c.fab.filter(function(x){ return x.vid === v.id; }).map(function(x){
+      return fcPart({name:x.d || "", T:+x.T || "", L:+x.L || "", W:+x.W || "", q:+x.q || 1, route:"T"});
+    });
+    if(!f.sd) f.sd = coVarCode(v) || "";
+    if(!f.db) f.db = v.desc || c.desc || "";
+    if(!f.oq && +c.qty) f.oq = +c.qty;
+    return f.parts.length;
+  }
+  function fcFromFlow(f, pf){
+    var old = {}; f.parts.forEach(function(p){ if(p.name) old[p.name.trim().toUpperCase()] = p; });
+    f.parts = pf.parts.filter(function(p){ return p.name; }).map(function(p){
+      var keep = old[p.name.trim().toUpperCase()] || {};
+      var o = p.ops || {}, has = function(g){ return PF_OPS.some(function(x){ return x.g === g && o[x.k]; }); };
+      var need = {T:has("TURRET PUNCHING"), L:!!o.laser, E:has("EDEL"), P:has("PRESS")};
+      return fcPart(Object.assign({}, keep, {id:fcId(), name:p.name, q:p.q === "" ? 1 : (+p.q || 1), route:o.laser ? "L" : (need.T ? "T" : (keep.route || "T")), need:need}));
+    });
+    if(pf.sd) f.sd = pf.sd; if(pf.db) f.db = pf.db; if(+pf.oq) f.oq = +pf.oq;
+    return f.parts.length;
+  }
+
+  function fabCostCard(){
+    fcLoadSaved(); coLoadSaved(); pfLoadSaved();
+    var f = fcNorm(fcLoad());
+    var R = state.fcRatesDraft || (state.fcRatesDraft = JSON.parse(JSON.stringify(fcRates())));
+    var r = fcCalc(f, R);
+    var card = el("div",{class:"card cocard fccard"});
+    var money = function(x){ return "₹ " + (+x || 0).toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}); };
+    var f2 = function(x){ return (+x || 0).toFixed(2); }, f3 = function(x){ return (+x || 0).toFixed(3); };
+    var live = [];
+    function L(fn, cls){ var s = el("span",{class:cls || ""}); s.textContent = fn(r); live.push([s, fn]); return s; }
+    function refresh(){ fcSave(f); r = fcCalc(f, R); live.forEach(function(x){ x[0].textContent = x[1](r); }); missBox(); }
+    function txt(obj, key, attrs){
+      var i = el("input", Object.assign({type:"text", value:obj[key] == null ? "" : obj[key]}, attrs || {}));
+      i.addEventListener("input", function(){ obj[key] = i.value; refresh(); });
+      return i;
+    }
+    function num(obj, key, attrs){ return xlNum(obj, key, Object.assign({}, attrs || {}), refresh); }
+
+    card.appendChild(el("div",{class:"cardhead"},[
+      el("h3",{},["DB fabrication cost"]),
+      el("p",{class:"muted", style:"margin:0;font-size:12.5px"},["Material with turret / laser scrap, plus Turret, Laser, EDEL and Press operating and manpower cost — per DB."]),
+      el("div",{class:"spacer", style:"flex:1"}),
+      el("button",{class:"btn sm", type:"button", onclick:function(){ fcStore(f); }},["Save for the team"]),
+      el("button",{class:"btn sm primary", type:"button", onclick:function(){ fcPdf(f); }},["⤓ Cost report PDF"])
+    ]));
+    var body = el("div",{class:"cardbody cobody"});
+    card.appendChild(body);
+
+    /* head */
+    var sds = pfSdChoices();
+    var sdIn = el("input",{type:"text", list:"fcSdList", value:f.sd || "", placeholder:"e.g. SD10299", autocomplete:"off", class:"fcsd"});
+    sdIn.addEventListener("input", function(){ f.sd = sdIn.value; refresh(); });
+    sdIn.addEventListener("change", function(){
+      var hit = sds.filter(function(x){ return sdKey(x.sdCode) === sdKey(sdIn.value); })[0];
+      if(hit){ f.sd = hit.sdCode; if(hit.desc) f.db = hit.desc; if(+hit.orderQty) f.oq = +hit.orderQty; fcSave(f); render(); }
+    });
+    body.appendChild(el("div",{class:"formgrid cohead"},[
+      el("div",{class:"field"},[el("label",{},["SD code"]), sdIn, el("datalist",{id:"fcSdList"}, sds.slice(0, 300).map(function(x){ return el("option",{value:x.sdCode},[(x.desc || "") + " · " + monthName(x.month)]); }))]),
+      el("div",{class:"field cowide"},[el("label",{},["DB description"]), txt(f, "db", {placeholder:"e.g. CJU DB 1.2MM D2672106 0"})]),
+      el("div",{class:"field"},[el("label",{},["Date"]), (function(){ var i = el("input",{type:"date", value:f.date || ""}); i.addEventListener("input", function(){ f.date = i.value; refresh(); }); return i; })()]),
+      el("div",{class:"field"},[el("label",{},["Order qty (DBs)"]), num(f, "oq")])
+    ]));
+
+    body.appendChild(el("div",{class:"costrip"},[
+      el("div",{},[el("span",{},["Material / DB"]), L(function(x){ return money(x.T.mat); })]),
+      el("div",{},[el("span",{},["Machine operating / DB"]), L(function(x){ return money(x.T.op); })]),
+      el("div",{},[el("span",{},["Manpower / DB"]), L(function(x){ return money(x.T.man); })]),
+      el("div",{class:"net"},[el("span",{},["Fabrication cost / DB"]), L(function(x){ return money(x.T.total); })])
+    ]));
+    var miss = el("div",{class:"fcmiss"});
+    function missBox(){
+      miss.innerHTML = ""; miss.hidden = !r.miss.length;
+      if(r.miss.length) miss.appendChild(document.createTextNode("Rates not set yet: " + r.miss.join(", ") + " — fill them in “Rates” below, else those costs count as ₹0."));
+    }
+    missBox();
+    body.appendChild(miss);
+
+    /* take parts */
+    var chs = pfCostingChoices();
+    var flows = [{key:"pf-screen", f:pfLoad(), label:"Process flow on screen — " + pfTitle(pfLoad())}].concat((state.flows || []).slice()
+      .sort(function(a, b){ return String(b.savedAt).localeCompare(String(a.savedAt)); }).map(function(s){ return {key:"pf-" + s.id, f:pfNorm(JSON.parse(JSON.stringify(s))), label:"Process flow — " + (s.title || pfTitle(s)) + " (saved)"}; }));
+    var opts = flows.map(function(x){ return {key:x.key, label:x.label, kind:"flow", x:x}; })
+      .concat(chs.slice(0, 60).map(function(ch){ return {key:"co-" + ch.key, label:"Costing — " + ch.label, kind:"cost", x:ch}; }));
+    var sel = el("select",{class:"pfimp"}, [el("option",{value:""},["Take parts from…"])].concat(opts.map(function(o){ return el("option",{value:o.key},[o.label]); })));
+    body.appendChild(el("div",{class:"corowtools"},[
+      el("b",{},["Parts"]), sel,
+      el("button",{class:"btn sm", type:"button", onclick:function(){
+        var o = opts.filter(function(x){ return x.key === sel.value; })[0];
+        if(!o){ banner("Pick a process flow or a costing first."); setTimeout(function(){ banner(""); }, 2500); return; }
+        if(state.fcImpAsk !== o.key && f.parts.some(function(p){ return p.name; })){ state.fcImpAsk = o.key; banner("This replaces the parts in the table. Press “Take parts” again to go ahead."); return; }
+        state.fcImpAsk = null;
+        var n = o.kind === "flow" ? fcFromFlow(f, o.x.f) : fcFromCosting(f, o.x);
+        fcSave(f); render();
+        banner(n + " parts taken. " + (o.kind === "flow" ? "Cells marked for the machines each part goes through — type the minutes per piece." : "Blank sizes filled — pick turret or laser and type the machine minutes."));
+        setTimeout(function(){ banner(""); }, 5000);
+      }},["Take parts"]),
+      el("span",{class:"muted cohint"},["From a process flow: names, qty, laser / turret and the machines used. From a costing: names, qty and blank sizes."])
+    ]));
+
+    /* parts table */
+    var matNames = R.mats.map(function(m){ return m.n; }).filter(Boolean);
+    var tb = el("tbody");
+    var thead = el("thead",{},[
+      el("tr",{},[
+        el("th",{rowspan:"2"},["#"]), el("th",{rowspan:"2"},["Part"]), el("th",{rowspan:"2"},["Material"]),
+        el("th",{colspan:"3"},["Blank size (mm)"]), el("th",{rowspan:"2"},["Qty / DB"]), el("th",{rowspan:"2"},["Cutting"]),
+        el("th",{rowspan:"2", class:"fcn"},["Net kg"]), el("th",{rowspan:"2", class:"fcn"},["Scrap %"]), el("th",{rowspan:"2", class:"fcn"},["Gross kg"]), el("th",{rowspan:"2", class:"fcn"},["Material ₹"])
+      ].concat([el("th",{colspan:"4", class:"fcmch"},["Machine minutes per piece"])]).concat([
+        el("th",{rowspan:"2", class:"fcn"},["Operating ₹"]), el("th",{rowspan:"2", class:"fcn"},["Manpower ₹"]), el("th",{rowspan:"2", class:"fcn"},["Part cost ₹"]), el("th",{rowspan:"2"},[""])
+      ])),
+      el("tr",{},[el("th",{},["T"]), el("th",{},["L"]), el("th",{},["W"])].concat(FC_MC.map(function(m){ return el("th",{class:"fcmh", style:"--mc:" + m.c},[m.l]); })))
+    ]);
+    f.parts.forEach(function(p, i){
+      var rr = function(x){ return x.rows[i] || {}; };
+      var ms = el("select",{class:"fcmat"}, (matNames.indexOf(p.mat) < 0 ? [p.mat] : []).concat(matNames).map(function(nm){ return el("option",{value:nm, selected:nm === p.mat ? "selected" : null},[nm]); }));
+      ms.addEventListener("change", function(){ p.mat = ms.value; refresh(); });
+      var rt = el("select",{class:"fcroute"}, [["T","Turret"],["L","Laser"],["","None"]].map(function(o){ return el("option",{value:o[0], selected:p.route === o[0] ? "selected" : null},[o[1]]); }));
+      rt.addEventListener("change", function(){ p.route = rt.value; refresh(); });
+      var need = p.need || {};
+      tb.appendChild(el("tr",{},[
+        el("td",{class:"fcsr"},[String(i + 1)]),
+        el("td",{},[txt(p, "name", {class:"fcname", placeholder:"Part name"})]),
+        el("td",{},[ms]),
+        el("td",{},[num(p, "T", {class:"fcdim"})]), el("td",{},[num(p, "L", {class:"fcdim"})]), el("td",{},[num(p, "W", {class:"fcdim"})]),
+        el("td",{},[num(p, "q", {class:"fcdim"})]),
+        el("td",{},[rt]),
+        el("td",{class:"fcn fcout"},[L(function(x){ return f3(rr(x).net); })]),
+        el("td",{class:"fcn fcout"},[L(function(x){ return rr(x).s ? f2(rr(x).s) : "—"; })]),
+        el("td",{class:"fcn fcout"},[L(function(x){ return f3(rr(x).gross); })]),
+        el("td",{class:"fcn fcout"},[L(function(x){ return f2(rr(x).mat); })])
+      ].concat(FC_MC.map(function(m){
+        return el("td",{class:"fcmt" + (need[m.k] ? " need" : ""), style:"--mc:" + m.c, title:need[m.k] ? "This part goes through " + m.l + " in the process flow" : m.l},[num(p, "t" + m.k, {class:"fctime", placeholder:need[m.k] ? "min" : ""})]);
+      })).concat([
+        el("td",{class:"fcn fcout"},[L(function(x){ return f2(rr(x).op); })]),
+        el("td",{class:"fcn fcout"},[L(function(x){ return f2(rr(x).man); })]),
+        el("td",{class:"fcn fcout fcbold"},[L(function(x){ return f2(rr(x).tot); })]),
+        el("td",{class:"pfrowact"},[
+          el("button",{class:"btn sm ghost", type:"button", title:"Copy this part below", onclick:function(){ var cp = JSON.parse(JSON.stringify(p)); cp.id = fcId(); f.parts.splice(i + 1, 0, cp); fcSave(f); render(); }},["⧉"]),
+          el("button",{class:"btn sm ghost", type:"button", title:"Remove this part", onclick:function(){ f.parts.splice(i, 1); fcSave(f); render(); }},["✕"])
+        ])
+      ])));
+    });
+    /* setup row + totals */
+    tb.appendChild(el("tr",{class:"fcsetup"},[
+      el("td",{colspan:"12", style:"text-align:right"},[el("b",{},["Job setup"]), " (minutes for the whole order — shared over ", L(function(){ return String(+f.oq || 1); }), " DBs)"])
+    ].concat(FC_MC.map(function(m){ return el("td",{class:"fcmt", style:"--mc:" + m.c},[num(f.setup, m.k, {class:"fctime", placeholder:"min"})]); })).concat([
+      el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.setup.op); })]),
+      el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.setup.man); })]),
+      el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.setup.op + x.setup.man); })]),
+      el("td")
+    ])));
+    tb.appendChild(el("tr",{class:"pftot"},[
+      el("td",{colspan:"8", style:"text-align:right"},["Total per DB"]),
+      el("td",{class:"fcn fcout"},[L(function(x){ return f3(x.T.net); })]),
+      el("td",{class:"fcn fcout"},[L(function(x){ return f3(x.T.scr) + " kg"; })]),
+      el("td",{class:"fcn fcout"},[L(function(x){ return f3(x.T.gross); })]),
+      el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.T.mat); })])
+    ].concat(FC_MC.map(function(m){ return el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.mc[m.k].min); })]); })).concat([
+      el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.T.op); })]),
+      el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.T.man); })]),
+      el("td",{class:"fcn fcout fcbold"},[L(function(x){ return f2(x.T.total); })]),
+      el("td")
+    ])));
+    body.appendChild(el("div",{class:"tablewrap pfwrap"},[el("table",{class:"cotable pftable fctable"},[thead, tb])]));
+    body.appendChild(el("div",{class:"coacts"},[
+      el("button",{class:"btn sm", type:"button", onclick:function(){
+        f.parts.push(fcPart({T:(f.parts[f.parts.length - 1] || {}).T || ""})); fcSave(f); render();
+        setTimeout(function(){ var a = document.querySelectorAll(".fctable .fcname"); if(a.length) a[a.length - 1].focus(); }, 30);
+      }},["+ Add part"]),
+      el("span",{class:"muted", style:"font-size:12px"},["Blank size is the flat blank (L × W × T). Qty is per DB. Minutes are per piece on each machine; cells tinted from the process flow need a time."])
+    ]));
+
+    /* machine summary */
+    var mcBox = el("div",{class:"fcmcgrid"}, FC_MC.map(function(m){
+      return el("div",{class:"fcmc", style:"--mc:" + m.c},[
+        el("b",{},[m.l]),
+        el("div",{class:"pfline"},[el("span",{},["Minutes / DB"]), L(function(x){ return f2(x.mc[m.k].min); })]),
+        el("div",{class:"pfline"},[el("span",{},["Operating"]), L(function(x){ return money(x.mc[m.k].op); })]),
+        el("div",{class:"pfline"},[el("span",{},["Manpower"]), L(function(x){ return money(x.mc[m.k].man); })])
+      ]);
+    }));
+    body.appendChild(el("div",{class:"pfland"},[
+      el("div",{},[el("h4",{},["Machines — per DB"]), mcBox]),
+      el("div",{class:"pfland-sum"},[
+        el("h4",{},["Fabrication cost per DB"]),
+        el("div",{class:"pfline"},[el("span",{},["Material (incl. scrap)"]), L(function(x){ return money(x.T.mat); })]),
+        el("div",{class:"pfline"},[el("span",{},["Turret + Laser + EDEL + Press operating"]), L(function(x){ return money(x.T.op); })]),
+        el("div",{class:"pfline"},[el("span",{},["Manpower"]), L(function(x){ return money(x.T.man); })]),
+        el("div",{class:"pfline big"},[el("span",{},["Fabrication cost / DB"]), L(function(x){ return money(x.T.total); })]),
+        el("div",{class:"pfline"},[el("span",{},["× order qty"]), L(function(x){ return money(x.T.order); })]),
+        el("div",{class:"pfline"},[el("span",{class:"muted"},["Scrap per DB"]), L(function(x){ return f3(x.T.scr) + " kg"; })])
+      ])
+    ]));
+
+    /* rates (team) */
+    var open = !!state.fcRatesOpen || !state.fcRates;
+    var box = el("div",{class:"covars pfrates"},[
+      el("div",{class:"covhead"},[
+        el("h4",{},["Rates — material, scrap, machines, manpower"]),
+        el("span",{class:"muted", style:"font-size:12px"},[state.fcRates && state.fcRates.at ? "Set by " + memberName(state.fcRates.by) + " · " + fmtDate(String(state.fcRates.at).slice(0, 10)) : "Not saved yet — used for every DB once saved"]),
+        el("button",{class:"btn sm ghost", type:"button", onclick:function(){ state.fcRatesOpen = !open; render(); }},[open ? "Hide" : "Show / edit"])
+      ])
+    ]);
+    if(open){
+      function rnum(obj, key, ph){ return xlNum(obj, key, {placeholder:ph || "0", class:"fcrate"}, refresh); }
+      var mt = el("tbody");
+      R.mats.forEach(function(m, i){
+        mt.appendChild(el("tr",{},[
+          el("td",{},[(function(){ var x = el("input",{type:"text", value:m.n || "", class:"fcmname"}); x.addEventListener("change", function(){ var old = m.n; m.n = x.value.trim(); f.parts.forEach(function(p){ if(p.mat === old) p.mat = m.n; }); refresh(); }); return x; })()]),
+          el("td",{},[rnum(m, "r", "₹/kg")]), el("td",{},[rnum(m, "d", "7.86")]),
+          el("td",{},[el("button",{class:"btn sm ghost", type:"button", onclick:function(){ R.mats.splice(i, 1); render(); }},["✕"])])
+        ]));
+      });
+      box.appendChild(el("div",{class:"fcrates"},[
+        el("div",{class:"fcrcol"},[
+          el("h5",{},["Material"]),
+          el("table",{class:"cotable fcrt"},[el("thead",{},[el("tr",{},[el("th",{},["Material"]), el("th",{},["Rate ₹/kg"]), el("th",{},["Density g/cc"]), el("th")])]), mt]),
+          el("button",{class:"btn sm ghost", type:"button", onclick:function(){ R.mats.push({n:"New material", r:"", d:7.86}); render(); }},["+ Material"]),
+          el("h5",{},["Scrap"]),
+          el("label",{class:"pfrate"},[el("span",{},["Turret scrap %"]), rnum(R, "scrapT", "%")]),
+          el("label",{class:"pfrate"},[el("span",{},["Laser scrap %"]), rnum(R, "scrapL", "%")]),
+          el("label",{class:"pfrate"},[el("span",{},["Scrap sale ₹/kg (credit)"]), rnum(R, "scrapR", "₹/kg")])
+        ]),
+        el("div",{class:"fcrcol"},[
+          el("h5",{},["Machines"]),
+          el("table",{class:"cotable fcrt"},[
+            el("thead",{},[el("tr",{},[el("th",{},["Machine"]), el("th",{},["Operating ₹/hr"]), el("th",{},["Operators"])])]),
+            el("tbody",{}, FC_MC.map(function(m){ return el("tr",{},[el("td",{},[el("b",{style:"color:" + m.c},[m.l])]), el("td",{},[rnum(R.mc[m.k], "op", "₹/hr")]), el("td",{},[rnum(R.mc[m.k], "men", "1")])]); }))
+          ]),
+          el("label",{class:"pfrate"},[el("span",{},["Manpower ₹/hr per operator"]), rnum(R, "lab", "₹/hr")]),
+          el("p",{class:"muted", style:"font-size:11.5px;margin:0"},["Operating rate = power, tooling, maintenance and depreciation of the machine per running hour. Manpower = wage per operator per hour."])
+        ])
+      ]));
+      box.appendChild(el("div",{class:"coacts"},[
+        el("button",{class:"btn sm primary", type:"button", onclick:function(){
+          var doc = JSON.parse(JSON.stringify(R)); doc.by = state.who; doc.at = new Date().toISOString();
+          state.fcRates = doc; state.fcRatesDraft = null; state.fcRatesOpen = false;
+          if(state.db) state.db.doc("config/fabrates").set(doc).catch(onWriteErr);
+          banner("Fabrication rates saved for the team."); setTimeout(function(){ banner(""); }, 3000); render();
+        }},["Save rates for the team"]),
+        el("span",{class:"muted", style:"font-size:12px"},["Changes show in the cost straight away; save to keep them for everyone."])
+      ]));
+    }
+    body.appendChild(box);
+
+    /* actions */
+    body.appendChild(el("div",{class:"coacts"},[
+      el("button",{class:"btn sm primary", type:"button", onclick:function(){ fcPdf(f); }},["⤓ Download cost report PDF"]),
+      el("span",{style:"flex:1"}),
+      el("button",{class:"btn sm ghost", type:"button", onclick:function(){ fcSave(fcBlank()); render(); }},["New"]),
+      el("button",{class:"btn sm ghost", type:"button", onclick:function(){ var n = JSON.parse(JSON.stringify(f)); n.id = ""; n.sd = (f.sd || "") + " copy"; n.date = today(); fcSave(n); render(); }},["Copy as new"]),
+      el("button",{class:"btn sm ghost", type:"button", onclick:function(){ fcSave(fcExample()); render(); }},["Load example SD10299"]),
+      el("span",{class:"muted", style:"font-size:12px"},[f.id ? "Saved · " + fmtDate(String(f.savedAt || "").slice(0, 10)) : "Not saved for the team yet"])
+    ]));
+
+    var saved = (state.fabcosts || []).slice().sort(function(a, b){ return String(b.savedAt).localeCompare(String(a.savedAt)); });
+    if(saved.length){
+      body.appendChild(el("div",{class:"frsaved"},[ el("h4",{},["Saved fabrication costs"]),
+        el("div",{class:"card"}, saved.slice(0, 50).map(function(s){
+          return el("div",{class:"task"},[
+            el("div",{class:"taskmain"},[ el("div",{class:"tt"},[s.title || fcTitle(s)]),
+              el("div",{class:"tmeta"},[
+                el("span",{class:"chip today"},[(s.parts || []).length + " parts · ₹" + (+s.total || 0).toFixed(2) + " / DB"]),
+                el("span",{class:"chip plain"},[memberName(s.savedBy) + " · " + fmtDate(String(s.savedAt || "").slice(0, 10))]) ]) ]),
+            el("div",{class:"taskact"},[
+              el("button",{class:"btn sm", type:"button", onclick:function(){ fcSave(fcNorm(JSON.parse(JSON.stringify(s)))); render(); window.scrollTo({top:0}); }},["Open"]),
+              el("button",{class:"btn sm ghost", type:"button", onclick:function(){ fcPdf(fcNorm(JSON.parse(JSON.stringify(s)))); }},["PDF"]),
+              el("button",{class:"btn sm ghost", type:"button", onclick:function(){
+                if(state.fcDel !== s.id){ state.fcDel = s.id; render(); return; }
+                state.fcDel = null; state.fabcosts = state.fabcosts.filter(function(x){ return x.id !== s.id; });
+                if(state.db) state.db.doc("fabcosts/" + s.id).delete().catch(onWriteErr); render();
+              }},[state.fcDel === s.id ? "Sure? Delete" : "Delete"])
+            ])
+          ]);
+        })) ]));
+    }
+    return card;
+  }
+
+  /* ----- cost report PDF (A4 landscape) ----- */
+  function fcPdfDoc(jsPDF, f){
+    var r = fcCalc(f, state.fcRatesDraft || undefined), R = r.R, n = function(x){ return +x || 0; };
+    var doc = new jsPDF({orientation:"landscape", unit:"mm", format:"a4"});
+    var PW = 297, PH = 210, M = 9, page = 1, y;
+    var Rs = function(v){ return "Rs " + (+v || 0).toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}); };
+    var d2 = function(v){ return (+v || 0).toFixed(2); }, d3 = function(v){ return (+v || 0).toFixed(3); };
+    doc.setLineWidth(0.2); doc.setDrawColor(60, 60, 60); doc.setTextColor(21, 32, 31);
+    function txt(t, x, yy, o){ o = o || {}; doc.setFont("helvetica", o.bold ? "bold" : "normal"); doc.setFontSize(o.size || 7); doc.text(String(t), x, yy, {align:o.align || "left"}); }
+    function cell(t, x, yy, w, h, o){
+      o = o || {};
+      if(o.fill){ doc.setFillColor(o.fill[0], o.fill[1], o.fill[2]); doc.rect(x, yy, w, h, "FD"); } else doc.rect(x, yy, w, h);
+      doc.setFont("helvetica", o.bold ? "bold" : "normal"); doc.setFontSize(o.size || 6.8);
+      var lines = doc.splitTextToSize(String(t == null ? "" : t), w - 1.6).slice(0, 2), lh = (o.size || 6.8) * 0.38;
+      var ty = yy + h / 2 - (lines.length - 1) * lh / 2 + lh * 0.35;
+      lines.forEach(function(s, i){ var a = o.align || "center"; doc.text(s, a === "left" ? x + 1 : a === "right" ? x + w - 1 : x + w / 2, ty + i * lh, {align:a}); });
+    }
+    var COLS = [["#",6],["Part",38],["Material",15],["T",8],["L x W",21],["Qty",8],["Cut",12],["Net kg",13],["Scrap %",11],["Gross kg",13],["Material Rs",17],
+                ["Turret min",12],["Laser min",12],["EDEL min",12],["Press min",12],["Operating Rs",17],["Manpower Rs",17],["Part cost Rs",17]];
+    var wsum = COLS.reduce(function(a, c){ return a + c[1]; }, 0), k = (PW - 2 * M) / wsum;
+    COLS.forEach(function(c){ c[1] *= k; });
+    var HEAD = [232, 238, 236];
+    function head(){
+      y = M;
+      doc.setFillColor(242, 244, 243); doc.rect(M, y, PW - 2 * M, 11, "FD");
+      txt("DB FABRICATION COST REPORT", M + 2.5, y + 7, {bold:true, size:12});
+      txt(f.sd || "—", PW / 2, y + 7.2, {bold:true, size:12, align:"center"});
+      txt("Date " + fmtDate(f.date || today()) + "   ·   Order qty " + (+f.oq || "—"), PW - M - 2.5, y + 7, {size:8, align:"right"});
+      y += 11;
+      doc.rect(M, y, PW - 2 * M, 7);
+      txt("DB description: ", M + 2.5, y + 4.6, {bold:true, size:7.5});
+      txt(f.db || "—", M + 25, y + 4.6, {size:7.5});
+      txt("Prepared by: " + (memberName(f.by || state.who) || ""), PW - M - 2.5, y + 4.6, {size:7.5, align:"right"});
+      y += 10;
+      var x = M; COLS.forEach(function(c){ cell(c[0], x, y, c[1], 8, {bold:true, size:6.6, fill:HEAD}); x += c[1]; }); y += 8;
+    }
+    function foot(){ txt("NMD Development Desk · DB fabrication cost · " + (f.sd || "") + " · page " + page, M, PH - 4, {size:6.5}); }
+    head();
+    var rows = f.parts.map(function(p, i){ return [p, r.rows[i]]; }).filter(function(x){ return x[0].name || x[1].net; });
+    var RH = 7;
+    rows.forEach(function(x, i){
+      if(y + RH > PH - M - 8){ foot(); doc.addPage(); page++; head(); }
+      var p = x[0], q = x[1], c = 0, xx = M;
+      var vals = [i + 1, p.name, p.mat, p.T, (p.L || "") + " x " + (p.W || ""), q.q, p.route === "L" ? "Laser" : p.route === "T" ? "Turret" : "—",
+                  d3(q.net), q.s ? d2(q.s) : "—", d3(q.gross), d2(q.mat),
+                  q.per.T.min ? d2(q.per.T.min) : "", q.per.L.min ? d2(q.per.L.min) : "", q.per.E.min ? d2(q.per.E.min) : "", q.per.P.min ? d2(q.per.P.min) : "",
+                  d2(q.op), d2(q.man), d2(q.tot)];
+      vals.forEach(function(v, j){ cell(v, xx, y, COLS[j][1], RH, {align:j === 1 ? "left" : j >= 7 ? "right" : "center", bold:j === 1 || j === 17}); xx += COLS[j][1]; });
+      y += RH;
+    });
+    /* setup + total rows */
+    function wide(label, from, vals, o){
+      if(y + RH > PH - M - 8){ foot(); doc.addPage(); page++; head(); }
+      var w = 0; for(var j = 0; j < from; j++) w += COLS[j][1];
+      cell(label, M, y, w, RH, Object.assign({align:"right", bold:true}, o || {}));
+      var xx = M + w; vals.forEach(function(v, j){ cell(v, xx, y, COLS[from + j][1], RH, Object.assign({align:"right", bold:true}, o || {})); xx += COLS[from + j][1]; });
+      y += RH;
+    }
+    wide("Job setup " + FC_MC.map(function(m){ return m.l + " " + (n(f.setup[m.k]) || 0); }).join(" / ") + " min for the order, per DB:", 11,
+         FC_MC.map(function(m){ return r.mc[m.k].setup ? d2(r.mc[m.k].setup) : ""; }).concat([d2(r.setup.op), d2(r.setup.man), d2(r.setup.op + r.setup.man)]), {bold:false});
+    (function(){
+      if(y + RH > PH - M - 8){ foot(); doc.addPage(); page++; head(); }
+      var w = 0; for(var j = 0; j < 7; j++) w += COLS[j][1];
+      cell("TOTAL PER DB", M, y, w, RH, {align:"right", bold:true, fill:HEAD});
+      var vals = [d3(r.T.net), "", d3(r.T.gross), d2(r.T.mat)].concat(FC_MC.map(function(m){ return d2(r.mc[m.k].min); })).concat([d2(r.T.op), d2(r.T.man), d2(r.T.total)]);
+      var xx = M + w; vals.forEach(function(v, j){ cell(v, xx, y, COLS[7 + j][1], RH, {align:"right", bold:true, fill:HEAD}); xx += COLS[7 + j][1]; });
+      y += RH;
+    })();
+    /* boxes: rates used · machine summary · cost summary · signatures */
+    var boxH = 44;
+    if(y + 5 + boxH > PH - M - 6){ foot(); doc.addPage(); page++; y = M; } else y += 5;
+    var bw = (PW - 2 * M - 8) / 3, by = y;
+    /* rates used */
+    doc.rect(M, by, bw, boxH); txt("RATES USED", M + 2, by + 4.5, {bold:true, size:7.5});
+    var ly = by + 9;
+    var usedMats = R.mats.filter(function(m){ return f.parts.some(function(p){ return p.mat === m.n; }); });
+    usedMats.slice(0, 4).forEach(function(m){ txt(m.n + "  (" + n(m.d) + " g/cc)", M + 2, ly, {size:7}); txt(Rs(m.r) + " /kg", M + bw - 2, ly, {size:7, align:"right"}); ly += 3.8; });
+    [["Turret scrap", n(R.scrapT) + " %"], ["Laser scrap", n(R.scrapL) + " %"], ["Scrap sale credit", Rs(R.scrapR) + " /kg"], ["Manpower", Rs(R.lab) + " /hr per operator"]].forEach(function(l){
+      txt(l[0], M + 2, ly, {size:7}); txt(l[1], M + bw - 2, ly, {size:7, align:"right"}); ly += 3.8; });
+    /* machines */
+    var mx = M + bw + 4;
+    doc.rect(mx, by, bw, boxH); txt("MACHINES PER DB", mx + 2, by + 4.5, {bold:true, size:7.5});
+    var cw = [bw * 0.24, bw * 0.2, bw * 0.12, bw * 0.22, bw * 0.22];
+    var hx = mx; ["Machine", "Rs/hr", "Men", "Operating", "Manpower"].forEach(function(t, j){ txt(t, j ? hx + cw[j] - 2 : hx + 2, by + 9.5, {bold:true, size:6.6, align:j ? "right" : "left"}); hx += cw[j]; });
+    FC_MC.forEach(function(m, i){
+      var yy = by + 14 + i * 4.2, xx = mx, mr = R.mc[m.k];
+      [m.l + " (" + d2(r.mc[m.k].min) + " min)", d2(mr.op), String(n(mr.men)), d2(r.mc[m.k].op), d2(r.mc[m.k].man)].forEach(function(t, j){ txt(t, j ? xx + cw[j] - 2 : xx + 2, yy, {size:6.8, align:j ? "right" : "left"}); xx += cw[j]; });
+    });
+    /* summary */
+    var sx = M + 2 * (bw + 4);
+    doc.rect(sx, by, bw, boxH); txt("FABRICATION COST PER DB", sx + 2, by + 4.5, {bold:true, size:7.5});
+    [["Material (incl. scrap " + d3(r.T.scr) + " kg)", Rs(r.T.mat)], ["Machine operating", Rs(r.T.op)], ["Manpower", Rs(r.T.man)]].forEach(function(l, i){
+      txt(l[0], sx + 2, by + 11 + i * 5, {size:7.5}); txt(l[1], sx + bw - 2, by + 11 + i * 5, {size:7.5, align:"right"}); });
+    doc.line(sx, by + 26, sx + bw, by + 26);
+    txt("FABRICATION COST / DB", sx + 2, by + 31, {bold:true, size:9}); txt(Rs(r.T.total), sx + bw - 2, by + 31, {bold:true, size:9, align:"right"});
+    txt("Order value (x " + (+f.oq || 0) + " DBs)", sx + 2, by + 38, {size:7.5}); txt(Rs(r.T.order), sx + bw - 2, by + 38, {size:7.5, align:"right"});
+    y = by + boxH + 4;
+    if(y + 14 < PH - 8){
+      ["Prepared by (Design)", "Checked by", "Approved by"].forEach(function(t, i){
+        var x = M + i * (bw + 4); doc.rect(x, y, bw, 13); txt(t, x + 2, y + 4, {bold:true, size:6.8});
+        if(i === 0) txt(memberName(f.by || state.who) || "", x + 2, y + 10.5, {size:7.5});
+      });
+    }
+    foot();
+    return doc;
+  }
+  function fcPdf(f){
+    if(!f.parts.some(function(p){ return p.name; })){ banner("Add at least one part first."); setTimeout(function(){ banner(""); }, 2500); return Promise.resolve(); }
+    banner("Making the fabrication cost report…");
+    return pfLoadPdf().then(function(jsPDF){
+      var buf = fcPdfDoc(jsPDF, f).output("arraybuffer");
+      return claude.use("downloads").then(function(d){
+        if(!d) throw new Error("this view cannot save files");
+        return d.save({filename:"Fabrication_Cost_" + String(f.sd || "DB").replace(/[^\w\-]+/g, "_") + "_" + today() + ".pdf", data:buf, mimeType:"application/pdf"});
+      });
+    }).then(function(){ banner("Fabrication cost report downloaded."); setTimeout(function(){ banner(""); }, 3500); },
+            function(e){ banner(e && e.code === "declined" ? "" : "The report could not be made (" + (e && e.message || "error") + "). Check the internet connection and try again."); });
+  }
+
   /* the Tools tab: every tool is an app tile; open one to use it */
   var TOOLS = [
     {id:"cal", name:"Company calendar", desc:"Company paid leaves (holidays) and weekly offs. No tasks are given on these days.",
@@ -9780,7 +10953,17 @@ body.cad[data-sec]{--sec:var(--sel)}
      info:function(){ var out = [[(state.costings || []).length + " costings saved"]];
        if(state.cmLoaded) out.push(cmDue() ? ["Master BOM update due", "warn"] : [(state.cm || []).length.toLocaleString("en-IN") + " items in master BOM", "dim"]);
        return out; },
-     icon:'<path d="M8 5h24v30H8z"/><path d="M8 12h24M15 12v23M8 19h24M8 26h24"/><path d="M22 31l3-3 3 3"/>'}
+     icon:'<path d="M8 5h24v30H8z"/><path d="M8 12h24M15 12v23M8 19h24M8 26h24"/><path d="M22 31l3-3 3 3"/>'},
+    {id:"flow", name:"Fabrication process flow", desc:"Every part of a special DB against every operation — tick Shearing, Laser, Turret punching, EDEL, Press, Bending, Welding, Powder coating… and print the process flow PDF.",
+     tag:"Process · PDF", open:processFlowCard, color:"#d9822b", short:"Process flow",
+     info:function(){ var n = (state.flows || []).length, d = pfLoad();
+       return [[n ? n + " flows saved" : "No flows saved yet", n ? "" : "dim"], ["On screen: " + pfTitle(d) + " · " + d.parts.length + " parts", "dim"]]; },
+     icon:'<rect x="4" y="6" width="9" height="8" rx="1.5"/><rect x="27" y="6" width="9" height="8" rx="1.5"/><rect x="15.5" y="26" width="9" height="8" rx="1.5"/><path d="M13 10h14M8.5 14v6h11.5v6M31.5 14v6H20"/>'},
+    {id:"fab", name:"DB fabrication cost", desc:"Material with turret / laser scrap, plus Turret, Laser, EDEL and Press operating and manpower cost — fabrication cost per DB and a PDF cost report.",
+     tag:"Costing · PDF", open:fabCostCard, color:"#c0392b", short:"Fab cost",
+     info:function(){ var n = (state.fabcosts || []).length, d = fcLoad(), t = 0; try { t = fcCalc(d).T.total; } catch(e){}
+       return [[n ? n + " saved" : "None saved yet", n ? "" : "dim"], ["On screen: " + (d.sd || "—") + " · ₹" + t.toFixed(2) + " / DB", "dim"]]; },
+     icon:'<path d="M6 30l8-8 6 6 14-14"/><path d="M26 14h8v8"/><path d="M6 35h28"/>'}
   ];
   function viewTools(){
     var wrap = el("div");
@@ -9809,7 +10992,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       el("div",{class:"wstitle"},[
         el("span",{class:"wskick"},["Special section · Design & Development"]),
         el("h2",{},["NMD Workshop"]),
-        el("p",{},["The team's own engineering tools — blank size calculator, DB costing, feasibility review with tool list, and the company calendar. Open a tool to use it."])
+        el("p",{},["The team's own engineering tools — blank size calculator, DB costing, DB fabrication cost, fabrication process flow, feasibility review with tool list, and the company calendar. Open a tool to use it."])
       ]),
       el("div",{class:"wsstats"},[
         el("div",{},[el("b",{},[String(TOOLS.length)]), el("span",{},["tools"])]),
@@ -9842,7 +11025,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     }).concat([ el("div",{class:"toolapp v2 soon", "aria-hidden":"true", style:"--tc:var(--ink3)"},[
       el("span",{class:"toolicon2"},["+"]), el("span",{class:"toolmain"},[ el("span",{class:"toolname"},["More tools coming"]),
       el("span",{class:"tooldesc"},["Tell Claude which calculator or form the team needs next."]) ]) ]) ])) ]));
-    if(state.db){ frLoadSaved(); cmLoad(); coLoadSaved(); }
+    if(state.db){ frLoadSaved(); cmLoad(); coLoadSaved(); pfLoadSaved(); fcLoadSaved(); }
     return wrap;
   }
   function viewValue(){
