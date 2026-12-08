@@ -1631,7 +1631,7 @@ button.calcell:hover{border-color:var(--sel)}
 .fcrt.fcstd td:first-child{white-space:normal; overflow:visible; line-height:1.5}
 .fcrt.fcstd th:first-child{width:38%}
 .fcstd .fcunitsel{width:100%; font-size:12px; padding:3px 4px}
-.fctable{min-width:1620px}
+.fctable{min-width:1700px}
 .fcrt.fcmach th{white-space:normal; line-height:1.2; vertical-align:bottom}
 .fcrt.fcmach th:nth-child(1){width:17%} .fcrt.fcmach th:nth-child(2){width:25%} .fcrt.fcmach th:nth-child(3){width:15%}
 .fcrt.fcmach th:nth-child(4){width:19%} .fcrt.fcmach th:nth-child(5){width:24%}
@@ -2321,7 +2321,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "08 Dec 2026 · Spot welding ₹0.10/mm";
+  var APP_VERSION = "08 Dec 2026 · Stud welding ₹0.10/mm";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -10122,6 +10122,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     {k:"pclinch",g:"PRESS",          l:"Clinching"},
     {k:"bend",  g:"",                l:"Bending"},
     {k:"spot",  g:"",                l:"Spot welding"},
+    {k:"stud",  g:"",                l:"Stud welding"},
     {k:"co2",   g:"",                l:"CO2 welding"},
     {k:"lw",    g:"",                l:"Laser welding"},
     {k:"tap",   g:"",                l:"Tapping"},
@@ -10604,6 +10605,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   /* welding & grinding at the company's standard cost: rate × quantity (spots, inches, mm or pieces) */
   var FC_WG = [
     {k:"spot",  l:"Spot welding",  c:"#2e7d32"},
+    {k:"stud",  l:"Stud welding",  c:"#00838f"},
     {k:"co2",   l:"CO2 welding",   c:"#b8860b"},
     {k:"lw",    l:"Laser welding", c:"#c2185b"},
     {k:"grind", l:"Grinding",      c:"#546e7a"}
@@ -10666,8 +10668,8 @@ body.cad[data-sec]{--sec:var(--sel)}
     var WAGE = {T:650, L:650, E:650, P:550};
     /* helpers shared by turret and laser (company data, Dec 2026) */
     R.helpers = Object.assign({n:3, wage:500}, R.helpers || {});
-    /* company standard costs (Dec 2026): spot welding ₹0.10/mm, CO2 ₹0.30/mm, laser welding ₹0.30/mm, grinding ₹0.18/mm */
-    var STD = {spot:{rate:0.1, unit:"mm", note:"Company standard cost"}, co2:{rate:0.3, unit:"mm", note:"Company standard cost"},
+    /* company standard costs (Dec 2026): spot & stud welding ₹0.10/mm, CO2 ₹0.30/mm, laser welding ₹0.30/mm, grinding ₹0.18/mm */
+    var STD = {spot:{rate:0.1, unit:"mm", note:"Company standard cost"}, stud:{rate:0.1, unit:"mm", note:"Company standard cost"}, co2:{rate:0.3, unit:"mm", note:"Company standard cost"},
       lw:{rate:0.3, unit:"mm", note:"Company standard cost", v:2},
       grind:{rate:0.18, unit:"mm", note:"Company standard cost"}};
     R.std = R.std || {}; FC_WG.forEach(function(w){
@@ -10796,7 +10798,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     f.parts = pf.parts.filter(function(p){ return p.name; }).map(function(p){
       var keep = old[p.name.trim().toUpperCase()] || {};
       var o = p.ops || {}, has = function(g){ return PF_OPS.some(function(x){ return x.g === g && o[x.k]; }); };
-      var need = {T:has("TURRET PUNCHING"), L:!!o.laser, E:has("EDEL"), P:has("PRESS"), spot:!!o.spot, co2:!!o.co2, lw:!!o.lw, grind:!!o.grind};
+      var need = {T:has("TURRET PUNCHING"), L:!!o.laser, E:has("EDEL"), P:has("PRESS"), spot:!!o.spot, stud:!!o.stud, co2:!!o.co2, lw:!!o.lw, grind:!!o.grind};
       return fcPart(Object.assign({}, keep, {id:fcId(), name:p.name, q:p.q === "" ? 1 : (+p.q || 1), route:o.laser ? "L" : (need.T ? "T" : (keep.route || "T")), need:need}));
     });
     if(pf.sd) f.sd = pf.sd; if(pf.db) f.db = pf.db; if(+pf.oq) f.oq = +pf.oq;
@@ -10944,7 +10946,7 @@ body.cad[data-sec]{--sec:var(--sel)}
         el("th",{rowspan:"2"},["#"]), el("th",{rowspan:"2"},["Part"]), el("th",{rowspan:"2"},["Material"]),
         el("th",{colspan:"3"},["Blank size (mm)"]), el("th",{rowspan:"2"},["Qty / DB"]), el("th",{rowspan:"2"},["Cutting"]),
         el("th",{rowspan:"2", class:"fcn"},["Net kg"]), el("th",{rowspan:"2", class:"fcn"},["Scrap %"]), el("th",{rowspan:"2", class:"fcn"},["Gross kg"]), el("th",{rowspan:"2", class:"fcn"},["Material ₹"])
-      ].concat([el("th",{colspan:"4", class:"fcmch"},["Machine minutes per piece"]), el("th",{colspan:"4", class:"fcmch"},["Welding & grinding — qty per piece"])]).concat([
+      ].concat([el("th",{colspan:"4", class:"fcmch"},["Machine minutes per piece"]), el("th",{colspan:String(FC_WG.length), class:"fcmch"},["Welding & grinding — qty per piece"])]).concat([
         el("th",{rowspan:"2", class:"fcn"},["Operating ₹"]), el("th",{rowspan:"2", class:"fcn"},["Manpower ₹"]), el("th",{rowspan:"2", class:"fcn"},["Weld & grind ₹"]), el("th",{rowspan:"2", class:"fcn"},["Part cost ₹"]), el("th",{rowspan:"2"},[""])
       ])),
       el("tr",{},[el("th",{},["T"]), el("th",{},["L"]), el("th",{},["W"])].concat(FC_MC.map(function(m){ return el("th",{class:"fcmh", style:"--mc:" + m.c},[m.l]); }))
@@ -10988,7 +10990,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     tb.appendChild(el("tr",{class:"fcsetup"},[
       el("td",{colspan:"12", style:"text-align:right"},[el("b",{},["Job setup"]), " (minutes for the whole order — shared over ", L(function(){ return String(+f.oq || 1); }), " DBs)"])
     ].concat(FC_MC.map(function(m){ return el("td",{class:"fcmt", style:"--mc:" + m.c},[num(f.setup, m.k, {class:"fctime", placeholder:"min"})]); })).concat([
-      el("td",{colspan:"4"}),
+      el("td",{colspan:String(FC_WG.length)}),
       el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.setup.op); })]),
       el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.setup.man); })]),
       el("td"),
