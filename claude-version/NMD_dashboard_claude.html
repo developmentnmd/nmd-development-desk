@@ -2307,7 +2307,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "08 Dec 2026 · Laser welding ₹0.30/mm";
+  var APP_VERSION = "08 Dec 2026 · Spot welding ₹0.10/mm";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -10603,7 +10603,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     var f = fcBlank();
     f.sd = "SD10299"; f.db = "CJU DB 1.2MM D2672106 0"; f.oq = 24;
     f.parts = [
-      fcPart({name:"BOX", T:1.2, L:620, W:540, q:1, route:"T", tT:4, tP:1.5, w_spot:8}),
+      fcPart({name:"BOX", T:1.2, L:620, W:540, q:1, route:"T", tT:4, tP:1.5, w_spot:200}),
       fcPart({name:"Top Side Plate", T:1.2, L:300, W:120, q:1, route:"T", tT:1}),
       fcPart({name:"Bottom Side Plate", T:1.2, L:300, W:120, q:1, route:"T", tT:1}),
       fcPart({name:"Top Side Plate Part", T:1.2, L:220, W:90, q:2, route:"T", tT:0.8}),
@@ -10652,8 +10652,8 @@ body.cad[data-sec]{--sec:var(--sel)}
     var WAGE = {T:650, L:650, E:650, P:550};
     /* helpers shared by turret and laser (company data, Dec 2026) */
     R.helpers = Object.assign({n:3, wage:500}, R.helpers || {});
-    /* company standard costs (Dec 2026): CO2 ₹0.30/mm, laser welding ₹0.30/mm, grinding ₹0.18/mm */
-    var STD = {spot:{rate:"", unit:"spot"}, co2:{rate:0.3, unit:"mm", note:"Company standard cost"},
+    /* company standard costs (Dec 2026): spot welding ₹0.10/mm, CO2 ₹0.30/mm, laser welding ₹0.30/mm, grinding ₹0.18/mm */
+    var STD = {spot:{rate:0.1, unit:"mm", note:"Company standard cost"}, co2:{rate:0.3, unit:"mm", note:"Company standard cost"},
       lw:{rate:0.3, unit:"mm", note:"Company standard cost", v:2},
       grind:{rate:0.18, unit:"mm", note:"Company standard cost"}};
     R.std = R.std || {}; FC_WG.forEach(function(w){
