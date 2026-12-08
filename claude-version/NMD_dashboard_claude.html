@@ -1624,6 +1624,8 @@ button.calcell:hover{border-color:var(--sel)}
 .fcmhr tbody th small{display:block; font-weight:400; font-size:11px; color:var(--ink3)}
 .fcmhr input{width:100%; min-width:0; box-sizing:border-box}
 .fcmhr .fcchk{font-size:11.5px; color:var(--ink2)}
+.fcmhr .fcbasis textarea{width:100%; box-sizing:border-box; font-size:11px; line-height:1.35; resize:vertical; min-height:54px}
+.fcmhr td.fcassumed textarea{background:color-mix(in srgb, #d9822b 10%, var(--paper)); border-color:color-mix(in srgb, #d9822b 45%, var(--line))}
 .fcmhr .fcchk input{width:auto}
 .fcmhr tr.fcmout td, .fcmhr tr.fcmout th{background:var(--surface); font-family:var(--mono, ui-monospace, monospace); font-size:12px}
 .fcmhr tr.fcmout th{font-family:inherit}
@@ -2283,7 +2285,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "07 Dec 2026 · New look for the Tools tab";
+  var APP_VERSION = "08 Dec 2026 · EDEL & press machine rates (assumed)";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -10604,17 +10606,24 @@ body.cad[data-sec]{--sec:var(--sel)}
   function fcMhrDefaults(){
     var blank = {P:"", date:"", life:10, resale:10, int:10.45, ins:"", mnt:3, kw:"", other:"", paid:false};
     return {elec:13.78, shifts:2, hrs:8, days:300, util:75,
-      T:Object.assign({}, blank, {model:"TRUMPF TruPunch 1000", P:9300000, date:"2022-09-13", ins:14100, kw:8}),
-      L:Object.assign({}, blank, {model:"TRUMPF TruLaser 1030", P:23917650, date:"2017-06-30", ins:14100, kw:18}),
-      E:Object.assign({}, blank, {model:"EDEL"}),
-      P:Object.assign({}, blank, {model:"Press"})};
+      T:Object.assign({}, blank, {model:"TRUMPF TruPunch 1000", P:9300000, date:"2022-09-13", ins:14100, kw:8, note:"Company data: price, date, interest, insurance. Assumed: 10-yr life, 10% resale, 3% upkeep, ~8 kW draw."}),
+      L:Object.assign({}, blank, {model:"TRUMPF TruLaser 1030", P:23917650, date:"2017-06-30", ins:14100, kw:18, note:"Company data: price, date, interest, insurance. Assumed: 10-yr life, 10% resale, 3% upkeep, ~18 kW draw."}),
+      /* EDEL RSM 36/1020/22 (Stuttgart, old machine) and the press: no purchase data — assumed values, see "Basis" */
+      E:Object.assign({}, blank, {model:"EDEL RSM 36/1020/22", P:1200000, life:8, ins:1800, mnt:5, kw:6, assumed:true,
+        note:"Assumed: present value of an old German EDEL punching machine in the Nashik used-machine market ≈ ₹12 lakh; 8 more years of use; 5% upkeep (old machine); ~6 kW average draw."}),
+      P:Object.assign({}, blank, {model:"Power press (typical)", P:1000000, life:15, ins:1500, mnt:4, kw:5, assumed:true,
+        note:"Assumed: typical mechanical power press used for DB parts ≈ ₹10 lakh new (Indian make); 15-year life; 4% upkeep; ~5 kW average draw (7.5 kW motor)."})};
   }
   function fcRates(){
     var R = state.fcRates && state.fcRates.mats ? state.fcRates : fcRatesBlank();
     R.mc = R.mc || {}; FC_MC.forEach(function(m){ R.mc[m.k] = Object.assign({op:"", men:1}, R.mc[m.k] || {}); });
     var D = fcMhrDefaults();
     R.mhr = Object.assign({}, D, R.mhr || {});
-    FC_MC.forEach(function(m){ R.mhr[m.k] = Object.assign({}, D[m.k], (R.mhr || {})[m.k] || {}); });
+    FC_MC.forEach(function(m){
+      var sv = (R.mhr || {})[m.k] || {};
+      /* a machine never filled in by the team keeps the assumed values */
+      R.mhr[m.k] = +sv.P > 0 ? Object.assign({}, D[m.k], sv) : Object.assign({}, sv, D[m.k]);
+    });
     return R;
   }
   /* yearly fixed cost ÷ productive hours + power per hour */
@@ -10731,7 +10740,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       el("thead",{},[el("tr",{},[el("th",{},[""])].concat(FC_MC.map(function(m){ return el("th",{style:"color:" + m.c},[m.l]); })))]),
       el("tbody",{},[
         el("tr",{},[el("th",{scope:"row"},["Machine"])].concat(FC_MC.map(function(m){ var i = el("input",{type:"text", value:G[m.k].model || "", placeholder:"Make / model"}); i.addEventListener("input", function(){ G[m.k].model = i.value; refresh(); }); return el("td",{},[i]); }))),
-        inRow("Purchase cost ₹", "P", "₹", "incl. installation"),
+        inRow("Purchase cost ₹", "P", "₹", "incl. installation, or present value"),
         el("tr",{},[el("th",{scope:"row"},["Purchase date"])].concat(FC_MC.map(function(m){ var i = el("input",{type:"date", value:G[m.k].date || ""}); i.addEventListener("input", function(){ G[m.k].date = i.value; refresh(); }); return el("td",{},[i]); }))),
         inRow("Life (years)", "life", "10"),
         inRow("Resale value %", "resale", "%", "of purchase cost"),
@@ -10743,6 +10752,10 @@ body.cad[data-sec]{--sec:var(--sel)}
         el("tr",{},[el("th",{scope:"row"},["Fully paid off", el("small",{},["leave out depreciation & interest"])])].concat(FC_MC.map(function(m){
           var c = el("input",{type:"checkbox", checked:G[m.k].paid ? "checked" : null}); c.addEventListener("change", function(){ G[m.k].paid = c.checked; refresh(); });
           return el("td",{class:"fcchk"},[c, L(function(){ var x = fcMhr(R, m.k); return x.on && x.age ? " " + x.age.toFixed(1) + " yrs old" + (x.overLife ? " · past its life" : "") : ""; })]); }))),
+        el("tr",{class:"fcbasis"},[el("th",{scope:"row"},["Basis", el("small",{},["where the figures come from"])])].concat(FC_MC.map(function(m){
+          var i = el("textarea",{rows:"3", placeholder:"Company data"}); i.value = G[m.k].note || (G[m.k].assumed ? "" : "Company data");
+          i.addEventListener("input", function(){ G[m.k].note = i.value; G[m.k].assumed = /assum/i.test(i.value); });
+          return el("td",{class:G[m.k].assumed ? "fcassumed" : ""},[i]); }))),
         outRow("Depreciation ₹/hr", function(x){ return f2(x.dep); }),
         outRow("Interest ₹/hr", function(x){ return f2(x.it); }),
         outRow("Insurance + maintenance ₹/hr", function(x){ return f2(x.ins + x.mnt); }),
@@ -10974,7 +10987,7 @@ body.cad[data-sec]{--sec:var(--sel)}
           el("h5",{},["Machines"]),
           el("div",{class:"fcrtwrap"},[el("table",{class:"cotable fcrt"},[
             el("thead",{},[el("tr",{},[el("th",{class:"fcmn"},["Machine"]), el("th",{},["Operating ₹/hr"]), el("th",{},["Operators"])])]),
-            el("tbody",{}, FC_MC.map(function(m){ return el("tr",{},[el("td",{},[el("b",{style:"color:" + m.c},[m.l])]), el("td",{},[fcMhr(R, m.k).on ? el("span",{class:"fcauto", title:"Worked out in “Machine hour rate” below"},[L(function(){ return "₹ " + fcMhr(R, m.k).rate.toFixed(2); }), el("i",{},["auto"])]) : rnum(R.mc[m.k], "op", "₹/hr")]), el("td",{},[rnum(R.mc[m.k], "men", "1")])]); }))
+            el("tbody",{}, FC_MC.map(function(m){ return el("tr",{},[el("td",{},[el("b",{style:"color:" + m.c},[m.l])]), el("td",{},[fcMhr(R, m.k).on ? el("span",{class:"fcauto", title:"Worked out in “Machine hour rate” below"},[L(function(){ return "₹ " + (Math.round(fcMhr(R, m.k).rate * 100) / 100).toFixed(2); }), el("i",{},["auto"])]) : rnum(R.mc[m.k], "op", "₹/hr")]), el("td",{},[rnum(R.mc[m.k], "men", "1")])]); }))
           ])]),
           el("label",{class:"pfrate"},[el("span",{},["Manpower ₹/hr per operator"]), rnum(R, "lab", "₹/hr")]),
           el("p",{class:"muted", style:"font-size:11.5px;margin:0"},["Operating rate = power, tooling, maintenance and depreciation of the machine per running hour — worked out below from the machine's cost when a purchase cost is filled. Manpower = wage per operator per hour."])
