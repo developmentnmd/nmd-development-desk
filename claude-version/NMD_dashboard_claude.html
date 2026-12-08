@@ -1602,6 +1602,28 @@ button.calcell:hover{border-color:var(--sel)}
 .fcrcol{display:grid; gap:8px; align-content:start; min-width:0}
 .fcrcol h5{margin:4px 0 0; font:600 11px/1.3 var(--mono, ui-monospace, monospace); letter-spacing:.08em; text-transform:uppercase; color:var(--ink3)}
 .fcrtwrap{overflow-x:auto; min-width:0}
+.fchelp{display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; padding:8px 10px; border:1px solid var(--frame, var(--line)); border-left:3px solid #c0392b; border-radius:6px; font-size:12.5px}
+.fchelp label{display:inline-flex; gap:6px; align-items:center}
+.fchelp input{width:90px !important}
+.fchelpout{font-family:var(--mono, ui-monospace, monospace); font-size:12px; color:var(--ink2)}
+.fctable th .fcunit{display:block; font:400 10px/1.2 var(--mono, ui-monospace, monospace); text-transform:none; letter-spacing:0; color:var(--ink3)}
+.fcwgcard{margin-top:8px}
+.fccard .costrip{grid-template-columns:repeat(5, minmax(0,1fr))}
+@media (max-width:900px){ .fccard .costrip{grid-template-columns:repeat(2, minmax(0,1fr))} }
+.fcstdnote{display:inline-block; margin-left:6px; padding:1px 5px; border-radius:3px; font:600 9px/1.4 var(--mono, ui-monospace, monospace); letter-spacing:.06em; text-transform:uppercase;
+  color:#2e7d32; background:color-mix(in srgb, #2e7d32 12%, transparent)}
+.fcstdnote.assumed{color:#b5651d; background:color-mix(in srgb, #d9822b 15%, transparent)}
+.fcstdwhy{display:block; margin-top:4px; padding:5px 8px; border-radius:5px; color:var(--ink2); background:color-mix(in srgb, #d9822b 9%, var(--paper)); border:1px solid color-mix(in srgb, #d9822b 30%, transparent)}
+.fcrt.fcstd td:first-child{white-space:normal; overflow:visible; line-height:1.5}
+.fcrt.fcstd th:first-child{width:38%}
+.fcstd .fcunitsel{width:100%; font-size:12px; padding:3px 4px}
+.fctable{min-width:1620px}
+.fcrt.fcmach th{white-space:normal; line-height:1.2; vertical-align:bottom}
+.fcrt.fcmach th:nth-child(1){width:17%} .fcrt.fcmach th:nth-child(2){width:25%} .fcrt.fcmach th:nth-child(3){width:15%}
+.fcrt.fcmach th:nth-child(4){width:19%} .fcrt.fcmach th:nth-child(5){width:24%}
+.fcrt.fcmach .fcauto{gap:4px; font-size:12px}
+.fcrt.fcmach .fcauto i{font-size:8.5px; padding:1px 3px}
+.fcrt .fcn{text-align:right; font-family:var(--mono, ui-monospace, monospace); font-size:12px}
 .cotable.fcrt{width:100% !important; min-width:0 !important; table-layout:fixed}
 .fcrt th, .fcrt td{padding:4px 6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .fcrt input{width:100% !important; min-width:0 !important; box-sizing:border-box}
@@ -2285,7 +2307,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "08 Dec 2026 · EDEL & press machine rates (assumed)";
+  var APP_VERSION = "08 Dec 2026 · Laser welding ₹0.30/mm";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -10557,6 +10579,7 @@ body.cad[data-sec]{--sec:var(--sel)}
        machine time = minutes per piece × qty  (Turret, Laser, EDEL, Press) + job setup ÷ order qty
        operating ₹  = hours × machine operating rate (power, tooling, upkeep)
        manpower ₹   = hours × operators on the machine × manpower rate
+       welding & grinding ₹ = standard cost × spots / inches / mm / pieces per part
      Rates are kept once for the whole team (config/fabrates). Report downloads as PDF. */
   var FC_MC = [
     {k:"T", l:"Turret", c:"#2b7fd4"},
@@ -10564,6 +10587,15 @@ body.cad[data-sec]{--sec:var(--sel)}
     {k:"E", l:"EDEL",   c:"#7c4dcc"},
     {k:"P", l:"Press",  c:"#d9822b"}
   ];
+  /* welding & grinding at the company's standard cost: rate × quantity (spots, inches, mm or pieces) */
+  var FC_WG = [
+    {k:"spot",  l:"Spot welding",  c:"#2e7d32"},
+    {k:"co2",   l:"CO2 welding",   c:"#b8860b"},
+    {k:"lw",    l:"Laser welding", c:"#c2185b"},
+    {k:"grind", l:"Grinding",      c:"#546e7a"}
+  ];
+  var FC_UNITS = [["spot","spot / point"],["inch","inch"],["mm","mm"],["cm","cm"],["part","piece"]];
+  function fcUnitName(u){ var x = FC_UNITS.filter(function(z){ return z[0] === u; })[0]; return x ? x[1] : (u || "unit"); }
   function fcId(){ return "f" + Math.random().toString(36).slice(2, 9); }
   function fcPart(o){ return Object.assign({id:fcId(), name:"", mat:"CRCA", T:"", L:"", W:"", q:1, route:"T", tT:"", tL:"", tE:"", tP:""}, o || {}); }
   function fcBlank(){ return {id:"", sd:"", db:"", oq:"", date:today(), by:state.who || "", parts:[fcPart(), fcPart(), fcPart()], setup:{T:"", L:"", E:"", P:""}}; }
@@ -10571,17 +10603,17 @@ body.cad[data-sec]{--sec:var(--sel)}
     var f = fcBlank();
     f.sd = "SD10299"; f.db = "CJU DB 1.2MM D2672106 0"; f.oq = 24;
     f.parts = [
-      fcPart({name:"BOX", T:1.2, L:620, W:540, q:1, route:"T", tT:4, tP:1.5}),
+      fcPart({name:"BOX", T:1.2, L:620, W:540, q:1, route:"T", tT:4, tP:1.5, w_spot:8}),
       fcPart({name:"Top Side Plate", T:1.2, L:300, W:120, q:1, route:"T", tT:1}),
       fcPart({name:"Bottom Side Plate", T:1.2, L:300, W:120, q:1, route:"T", tT:1}),
       fcPart({name:"Top Side Plate Part", T:1.2, L:220, W:90, q:2, route:"T", tT:0.8}),
-      fcPart({name:"BRACKET PART 1", T:1.2, L:180, W:60, q:1, route:"L", tL:0.6}),
-      fcPart({name:"BRACKET PART 2", T:1.2, L:180, W:60, q:1, route:"L", tL:0.6}),
-      fcPart({name:"BRACKET PART 3", T:1.2, L:180, W:60, q:1, route:"L", tL:0.6}),
+      fcPart({name:"BRACKET PART 1", T:1.2, L:180, W:60, q:1, route:"L", tL:0.6, w_lw:40}),
+      fcPart({name:"BRACKET PART 2", T:1.2, L:180, W:60, q:1, route:"L", tL:0.6, w_lw:40}),
+      fcPart({name:"BRACKET PART 3", T:1.2, L:180, W:60, q:1, route:"L", tL:0.6, w_lw:40}),
       fcPart({name:"GI TATA MOD SWITCH SKT", mat:"GI", T:1.2, L:160, W:70, q:2, route:"T", tT:0.7}),
       fcPart({name:"GI BKT BIG", mat:"GI", T:1.2, L:200, W:80, q:1, route:"T", tT:0.6}),
       fcPart({name:"GI BKT SMALL 9477", mat:"GI", T:1.2, L:120, W:60, q:1, route:"T", tT:0.5}),
-      fcPart({name:"DOOR PERFORATED", T:1.2, L:600, W:500, q:1, route:"L", tL:6, tE:1})
+      fcPart({name:"DOOR PERFORATED", T:1.2, L:600, W:500, q:1, route:"L", tL:6, tE:1, w_co2:100, w_grind:200})
     ];
     f.setup = {T:30, L:15, E:20, P:30};
     return f;
@@ -10616,7 +10648,21 @@ body.cad[data-sec]{--sec:var(--sel)}
   }
   function fcRates(){
     var R = state.fcRates && state.fcRates.mats ? state.fcRates : fcRatesBlank();
-    R.mc = R.mc || {}; FC_MC.forEach(function(m){ R.mc[m.k] = Object.assign({op:"", men:1}, R.mc[m.k] || {}); });
+    /* operator wage ₹ per day (company data, Dec 2026) */
+    var WAGE = {T:650, L:650, E:650, P:550};
+    /* helpers shared by turret and laser (company data, Dec 2026) */
+    R.helpers = Object.assign({n:3, wage:500}, R.helpers || {});
+    /* company standard costs (Dec 2026): CO2 ₹0.30/mm, laser welding ₹0.30/mm, grinding ₹0.18/mm */
+    var STD = {spot:{rate:"", unit:"spot"}, co2:{rate:0.3, unit:"mm", note:"Company standard cost"},
+      lw:{rate:0.3, unit:"mm", note:"Company standard cost", v:2},
+      grind:{rate:0.18, unit:"mm", note:"Company standard cost"}};
+    R.std = R.std || {}; FC_WG.forEach(function(w){
+      var sv = R.std[w.k] || {};
+      /* the earlier assumed laser welding rate (₹0.05) gives way to the company standard (₹0.30) */
+      if(w.k === "lw" && sv.assumed && !sv.v) sv = {};
+      R.std[w.k] = sv.rate === "" || sv.rate == null ? Object.assign({}, sv, STD[w.k]) : Object.assign({}, STD[w.k], sv);
+    });
+    R.mc = R.mc || {}; FC_MC.forEach(function(m){ R.mc[m.k] = Object.assign({op:"", men:1, wage:WAGE[m.k]}, R.mc[m.k] || {}); if(R.mc[m.k].wage === "" || R.mc[m.k].wage == null) R.mc[m.k].wage = WAGE[m.k]; });
     var D = fcMhrDefaults();
     R.mhr = Object.assign({}, D, R.mhr || {});
     FC_MC.forEach(function(m){
@@ -10638,12 +10684,25 @@ body.cad[data-sec]{--sec:var(--sel)}
     return {on:P > 0, H:H, dep:dep * ph, it:it * ph, ins:ins * ph, mnt:mnt * ph, oth:oth * ph, pow:pow, fixedYr:fixed,
             rate:P > 0 ? fixed * ph + pow : 0, age:age, overLife:age > life};
   }
+  /* manpower ₹/hr for one operator of a machine = day wage ÷ hours per shift (falls back to the old common rate) */
+  function fcLab(R, k){
+    var m = (R.mc || {})[k] || {}, hrs = +((R.mhr || {}).hrs) || 8;
+    return +m.wage > 0 ? +m.wage / hrs : (+R.lab || 0);
+  }
+  /* helpers' ₹/hr carried by one machine: helpers × wage ÷ hours per shift, shared equally by Turret and Laser */
+  var FC_HELP_SHARE = ["T", "L"];
+  function fcHelp(R, k){
+    if(FC_HELP_SHARE.indexOf(k) < 0) return 0;
+    var h = R.helpers || {}, hrs = +((R.mhr || {}).hrs) || 8;
+    return (+h.n || 0) * (+h.wage || 0) / hrs / FC_HELP_SHARE.length;
+  }
   function fcOp(R, k){ var m = fcMhr(R, k); return m.on ? m.rate : (+R.mc[k].op || 0); }
   function fcMat(R, name){ return R.mats.filter(function(m){ return m.n === name; })[0] || R.mats[0] || {n:name, r:0, d:7.86}; }
   function fcCalc(f, R){
     R = R || fcRates();
     var n = function(x){ return +x || 0; }, lab = n(R.lab);
     var mcT = {}; FC_MC.forEach(function(m){ mcT[m.k] = {min:0, op:0, man:0}; });
+    var wgT = {}; FC_WG.forEach(function(w){ wgT[w.k] = {qty:0, cost:0}; });
     var rows = f.parts.map(function(p){
       var m = fcMat(R, p.mat), q = p.q === "" || p.q == null ? 1 : n(p.q);
       var net = n(p.L) * n(p.W) * n(p.T) * q * n(m.d || 7.86) / 1e6;
@@ -10653,23 +10712,25 @@ body.cad[data-sec]{--sec:var(--sel)}
       var op = 0, man = 0, per = {};
       FC_MC.forEach(function(mc){
         var min = n(p["t" + mc.k]) * q, rate = R.mc[mc.k];
-        var o = min / 60 * fcOp(R, mc.k), w = min / 60 * n(rate.men) * lab;
+        var o = min / 60 * fcOp(R, mc.k), w = min / 60 * (n(rate.men) * fcLab(R, mc.k) + fcHelp(R, mc.k));
         per[mc.k] = {min:min, op:o, man:w}; op += o; man += w;
         mcT[mc.k].min += min; mcT[mc.k].op += o; mcT[mc.k].man += w;
       });
-      return {q:q, net:net, s:s, gross:gross, scr:scr, mat:mat, op:op, man:man, per:per, tot:mat + op + man, rate:n(m.r)};
+      var wg = 0, wq = {};
+      FC_WG.forEach(function(w){ var qty = n(p["w_" + w.k]) * q, c = qty * n(R.std[w.k].rate); wq[w.k] = {qty:qty, cost:c}; wg += c; wgT[w.k].qty += qty; wgT[w.k].cost += c; });
+      return {q:q, net:net, s:s, gross:gross, scr:scr, mat:mat, op:op, man:man, per:per, wg:wg, wq:wq, tot:mat + op + man + wg, rate:n(m.r)};
     });
     /* job setup, shared over the order qty */
     var oq = n(f.oq) || 1, setup = {op:0, man:0, min:0};
     FC_MC.forEach(function(mc){
       var min = n(f.setup[mc.k]) / oq, rate = R.mc[mc.k];
-      var o = min / 60 * fcOp(R, mc.k), w = min / 60 * n(rate.men) * lab;
+      var o = min / 60 * fcOp(R, mc.k), w = min / 60 * (n(rate.men) * fcLab(R, mc.k) + fcHelp(R, mc.k));
       setup.min += min; setup.op += o; setup.man += w;
       mcT[mc.k].min += min; mcT[mc.k].op += o; mcT[mc.k].man += w; mcT[mc.k].setup = min;
     });
     var sum = function(k){ return rows.reduce(function(a, r){ return a + r[k]; }, 0); };
-    var T = {net:sum("net"), gross:sum("gross"), scr:sum("scr"), mat:sum("mat"), op:sum("op") + setup.op, man:sum("man") + setup.man};
-    T.total = T.mat + T.op + T.man;
+    var T = {net:sum("net"), gross:sum("gross"), scr:sum("scr"), mat:sum("mat"), op:sum("op") + setup.op, man:sum("man") + setup.man, wg:sum("wg")};
+    T.total = T.mat + T.op + T.man + T.wg;
     T.order = T.total * (n(f.oq) || 0);
     /* rates still missing for what is used */
     var miss = [];
@@ -10677,8 +10738,9 @@ body.cad[data-sec]{--sec:var(--sel)}
     if(f.parts.some(function(p){ return p.route === "T" && n(p.L); }) && R.scrapT === "") miss.push("turret scrap %");
     if(f.parts.some(function(p){ return p.route === "L" && n(p.L); }) && R.scrapL === "") miss.push("laser scrap %");
     FC_MC.forEach(function(mc){ if(mcT[mc.k].min > 0 && !(fcOp(R, mc.k) > 0)) miss.push(mc.l + " operating rate"); });
-    if(FC_MC.some(function(mc){ return mcT[mc.k].min > 0; }) && !(lab > 0)) miss.push("manpower rate");
-    return {rows:rows, T:T, mc:mcT, setup:setup, miss:miss, R:R};
+    FC_MC.forEach(function(mc){ if(mcT[mc.k].min > 0 && !(fcLab(R, mc.k) > 0)) miss.push(mc.l + " operator wage"); });
+    FC_WG.forEach(function(w){ if(wgT[w.k].qty > 0 && !(n(R.std[w.k].rate) > 0)) miss.push(w.l + " standard cost"); });
+    return {rows:rows, T:T, mc:mcT, wg:wgT, setup:setup, miss:miss, R:R};
   }
   function fcTitle(f){ return [f.sd, f.db].filter(Boolean).join(" · ") || "DB fabrication cost"; }
 
@@ -10720,7 +10782,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     f.parts = pf.parts.filter(function(p){ return p.name; }).map(function(p){
       var keep = old[p.name.trim().toUpperCase()] || {};
       var o = p.ops || {}, has = function(g){ return PF_OPS.some(function(x){ return x.g === g && o[x.k]; }); };
-      var need = {T:has("TURRET PUNCHING"), L:!!o.laser, E:has("EDEL"), P:has("PRESS")};
+      var need = {T:has("TURRET PUNCHING"), L:!!o.laser, E:has("EDEL"), P:has("PRESS"), spot:!!o.spot, co2:!!o.co2, lw:!!o.lw, grind:!!o.grind};
       return fcPart(Object.assign({}, keep, {id:fcId(), name:p.name, q:p.q === "" ? 1 : (+p.q || 1), route:o.laser ? "L" : (need.T ? "T" : (keep.route || "T")), need:need}));
     });
     if(pf.sd) f.sd = pf.sd; if(pf.db) f.db = pf.db; if(+pf.oq) f.oq = +pf.oq;
@@ -10827,6 +10889,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       el("div",{},[el("span",{},["Material / DB"]), L(function(x){ return money(x.T.mat); })]),
       el("div",{},[el("span",{},["Machine operating / DB"]), L(function(x){ return money(x.T.op); })]),
       el("div",{},[el("span",{},["Manpower / DB"]), L(function(x){ return money(x.T.man); })]),
+      el("div",{},[el("span",{},["Welding & grinding / DB"]), L(function(x){ return money(x.T.wg); })]),
       el("div",{class:"net"},[el("span",{},["Fabrication cost / DB"]), L(function(x){ return money(x.T.total); })])
     ]));
     var miss = el("div",{class:"fcmiss"});
@@ -10867,10 +10930,11 @@ body.cad[data-sec]{--sec:var(--sel)}
         el("th",{rowspan:"2"},["#"]), el("th",{rowspan:"2"},["Part"]), el("th",{rowspan:"2"},["Material"]),
         el("th",{colspan:"3"},["Blank size (mm)"]), el("th",{rowspan:"2"},["Qty / DB"]), el("th",{rowspan:"2"},["Cutting"]),
         el("th",{rowspan:"2", class:"fcn"},["Net kg"]), el("th",{rowspan:"2", class:"fcn"},["Scrap %"]), el("th",{rowspan:"2", class:"fcn"},["Gross kg"]), el("th",{rowspan:"2", class:"fcn"},["Material ₹"])
-      ].concat([el("th",{colspan:"4", class:"fcmch"},["Machine minutes per piece"])]).concat([
-        el("th",{rowspan:"2", class:"fcn"},["Operating ₹"]), el("th",{rowspan:"2", class:"fcn"},["Manpower ₹"]), el("th",{rowspan:"2", class:"fcn"},["Part cost ₹"]), el("th",{rowspan:"2"},[""])
+      ].concat([el("th",{colspan:"4", class:"fcmch"},["Machine minutes per piece"]), el("th",{colspan:"4", class:"fcmch"},["Welding & grinding — qty per piece"])]).concat([
+        el("th",{rowspan:"2", class:"fcn"},["Operating ₹"]), el("th",{rowspan:"2", class:"fcn"},["Manpower ₹"]), el("th",{rowspan:"2", class:"fcn"},["Weld & grind ₹"]), el("th",{rowspan:"2", class:"fcn"},["Part cost ₹"]), el("th",{rowspan:"2"},[""])
       ])),
-      el("tr",{},[el("th",{},["T"]), el("th",{},["L"]), el("th",{},["W"])].concat(FC_MC.map(function(m){ return el("th",{class:"fcmh", style:"--mc:" + m.c},[m.l]); })))
+      el("tr",{},[el("th",{},["T"]), el("th",{},["L"]), el("th",{},["W"])].concat(FC_MC.map(function(m){ return el("th",{class:"fcmh", style:"--mc:" + m.c},[m.l]); }))
+        .concat(FC_WG.map(function(w){ return el("th",{class:"fcmh", style:"--mc:" + w.c},[w.l.replace(" welding", " weld"), el("small",{class:"fcunit"},[fcUnitName(R.std[w.k].unit)])]); })))
     ]);
     f.parts.forEach(function(p, i){
       var rr = function(x){ return x.rows[i] || {}; };
@@ -10892,9 +10956,13 @@ body.cad[data-sec]{--sec:var(--sel)}
         el("td",{class:"fcn fcout"},[L(function(x){ return f2(rr(x).mat); })])
       ].concat(FC_MC.map(function(m){
         return el("td",{class:"fcmt" + (need[m.k] ? " need" : ""), style:"--mc:" + m.c, title:need[m.k] ? "This part goes through " + m.l + " in the process flow" : m.l},[num(p, "t" + m.k, {class:"fctime", placeholder:need[m.k] ? "min" : ""})]);
+      })).concat(FC_WG.map(function(w){
+        var u = fcUnitName(R.std[w.k].unit);
+        return el("td",{class:"fcmt" + (need[w.k] ? " need" : ""), style:"--mc:" + w.c, title:(need[w.k] ? "This part has " + w.l + " in the process flow — " : w.l + " — ") + "number of " + u + " per piece"},[num(p, "w_" + w.k, {class:"fctime", placeholder:need[w.k] ? u : ""})]);
       })).concat([
         el("td",{class:"fcn fcout"},[L(function(x){ return f2(rr(x).op); })]),
         el("td",{class:"fcn fcout"},[L(function(x){ return f2(rr(x).man); })]),
+        el("td",{class:"fcn fcout"},[L(function(x){ return f2(rr(x).wg); })]),
         el("td",{class:"fcn fcout fcbold"},[L(function(x){ return f2(rr(x).tot); })]),
         el("td",{class:"pfrowact"},[
           el("button",{class:"btn sm ghost", type:"button", title:"Copy this part below", onclick:function(){ var cp = JSON.parse(JSON.stringify(p)); cp.id = fcId(); f.parts.splice(i + 1, 0, cp); fcSave(f); render(); }},["⧉"]),
@@ -10906,8 +10974,10 @@ body.cad[data-sec]{--sec:var(--sel)}
     tb.appendChild(el("tr",{class:"fcsetup"},[
       el("td",{colspan:"12", style:"text-align:right"},[el("b",{},["Job setup"]), " (minutes for the whole order — shared over ", L(function(){ return String(+f.oq || 1); }), " DBs)"])
     ].concat(FC_MC.map(function(m){ return el("td",{class:"fcmt", style:"--mc:" + m.c},[num(f.setup, m.k, {class:"fctime", placeholder:"min"})]); })).concat([
+      el("td",{colspan:"4"}),
       el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.setup.op); })]),
       el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.setup.man); })]),
+      el("td"),
       el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.setup.op + x.setup.man); })]),
       el("td")
     ])));
@@ -10917,9 +10987,11 @@ body.cad[data-sec]{--sec:var(--sel)}
       el("td",{class:"fcn fcout"},[L(function(x){ return f3(x.T.scr) + " kg"; })]),
       el("td",{class:"fcn fcout"},[L(function(x){ return f3(x.T.gross); })]),
       el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.T.mat); })])
-    ].concat(FC_MC.map(function(m){ return el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.mc[m.k].min); })]); })).concat([
+    ].concat(FC_MC.map(function(m){ return el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.mc[m.k].min); })]); }))
+     .concat(FC_WG.map(function(w){ return el("td",{class:"fcn fcout"},[L(function(x){ var v = x.wg[w.k].qty; return v ? String(Math.round(v * 100) / 100) : ""; })]); })).concat([
       el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.T.op); })]),
       el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.T.man); })]),
+      el("td",{class:"fcn fcout"},[L(function(x){ return f2(x.T.wg); })]),
       el("td",{class:"fcn fcout fcbold"},[L(function(x){ return f2(x.T.total); })]),
       el("td")
     ])));
@@ -10933,6 +11005,9 @@ body.cad[data-sec]{--sec:var(--sel)}
     ]));
 
     /* machine summary */
+    var wgCard = el("div",{class:"fcmc fcwgcard", style:"--mc:#546e7a"},[el("b",{},["Welding & grinding"])].concat(FC_WG.map(function(w){
+      return el("div",{class:"pfline"},[el("span",{},[w.l]), L(function(x){ var v = x.wg[w.k]; return v.qty ? (Math.round(v.qty * 100) / 100) + " " + fcUnitName(R.std[w.k].unit) + " · " + money(v.cost) : "—"; })]);
+    })));
     var mcBox = el("div",{class:"fcmcgrid"}, FC_MC.map(function(m){
       return el("div",{class:"fcmc", style:"--mc:" + m.c},[
         el("b",{},[m.l]),
@@ -10942,12 +11017,13 @@ body.cad[data-sec]{--sec:var(--sel)}
       ]);
     }));
     body.appendChild(el("div",{class:"pfland"},[
-      el("div",{},[el("h4",{},["Machines — per DB"]), mcBox]),
+      el("div",{},[el("h4",{},["Machines — per DB"]), mcBox, wgCard]),
       el("div",{class:"pfland-sum"},[
         el("h4",{},["Fabrication cost per DB"]),
         el("div",{class:"pfline"},[el("span",{},["Material (incl. scrap)"]), L(function(x){ return money(x.T.mat); })]),
         el("div",{class:"pfline"},[el("span",{},["Turret + Laser + EDEL + Press operating"]), L(function(x){ return money(x.T.op); })]),
         el("div",{class:"pfline"},[el("span",{},["Manpower"]), L(function(x){ return money(x.T.man); })]),
+        el("div",{class:"pfline"},[el("span",{},["Welding & grinding (standard cost)"]), L(function(x){ return money(x.T.wg); })]),
         el("div",{class:"pfline big"},[el("span",{},["Fabrication cost / DB"]), L(function(x){ return money(x.T.total); })]),
         el("div",{class:"pfline"},[el("span",{},["× order qty"]), L(function(x){ return money(x.T.order); })]),
         el("div",{class:"pfline"},[el("span",{class:"muted"},["Scrap per DB"]), L(function(x){ return f3(x.T.scr) + " kg"; })])
@@ -10981,16 +11057,37 @@ body.cad[data-sec]{--sec:var(--sel)}
           el("h5",{},["Scrap"]),
           el("label",{class:"pfrate"},[el("span",{},["Turret scrap %"]), rnum(R, "scrapT", "%")]),
           el("label",{class:"pfrate"},[el("span",{},["Laser scrap %"]), rnum(R, "scrapL", "%")]),
-          el("label",{class:"pfrate"},[el("span",{},["Scrap sale ₹/kg (credit)"]), rnum(R, "scrapR", "₹/kg")])
+          el("label",{class:"pfrate"},[el("span",{},["Scrap sale ₹/kg (credit)"]), rnum(R, "scrapR", "₹/kg")]),
+          el("h5",{},["Welding & grinding — standard cost"]),
+          el("div",{class:"fcrtwrap"},[el("table",{class:"cotable fcrt fcstd"},[
+            el("thead",{},[el("tr",{},[el("th",{class:"fcmn"},["Process"]), el("th",{},["Rate ₹"]), el("th",{},["Per"])])]),
+            el("tbody",{}, FC_WG.map(function(w){
+              var sel = el("select",{class:"fcunitsel"}, FC_UNITS.map(function(u){ return el("option",{value:u[0], selected:R.std[w.k].unit === u[0] ? "selected" : null},[u[1]]); }));
+              sel.addEventListener("change", function(){ R.std[w.k].unit = sel.value; render(); });
+              var tr = el("tr",{},[el("td",{},[el("b",{style:"color:" + w.c},[w.l]), R.std[w.k].note ? el("small",{class:"fcstdnote" + (R.std[w.k].assumed ? " assumed" : ""), title:R.std[w.k].note},[R.std[w.k].assumed ? "assumed" : "standard"]) : null]),
+                el("td",{},[(function(){ var i = rnum(R.std[w.k], "rate", "₹");
+                  /* a rate typed by the team replaces the assumed one */
+                  i.addEventListener("change", function(){ if(R.std[w.k].assumed){ R.std[w.k].assumed = false; R.std[w.k].note = "Company standard cost"; render(); } });
+                  return i; })()]), el("td",{},[sel])]);
+              return tr;
+            }))
+          ])]),
+          el("p",{class:"muted", style:"font-size:11.5px;margin:0"},["Cost = rate × quantity per piece × qty per DB. Type the quantity (spots, inches, mm or pieces) for each part in the table above."].concat(FC_WG.filter(function(w){ return R.std[w.k].assumed && R.std[w.k].note; }).map(function(w){ return el("span",{class:"fcstdwhy"},[w.l + ": " + R.std[w.k].note]); })))
         ]),
         el("div",{class:"fcrcol"},[
           el("h5",{},["Machines"]),
-          el("div",{class:"fcrtwrap"},[el("table",{class:"cotable fcrt"},[
-            el("thead",{},[el("tr",{},[el("th",{class:"fcmn"},["Machine"]), el("th",{},["Operating ₹/hr"]), el("th",{},["Operators"])])]),
-            el("tbody",{}, FC_MC.map(function(m){ return el("tr",{},[el("td",{},[el("b",{style:"color:" + m.c},[m.l])]), el("td",{},[fcMhr(R, m.k).on ? el("span",{class:"fcauto", title:"Worked out in “Machine hour rate” below"},[L(function(){ return "₹ " + (Math.round(fcMhr(R, m.k).rate * 100) / 100).toFixed(2); }), el("i",{},["auto"])]) : rnum(R.mc[m.k], "op", "₹/hr")]), el("td",{},[rnum(R.mc[m.k], "men", "1")])]); }))
+          el("div",{class:"fcrtwrap"},[el("table",{class:"cotable fcrt fcmach"},[
+            el("thead",{},[el("tr",{},[el("th",{class:"fcmn"},["Machine"]), el("th",{},["Operating ₹/hr"]), el("th",{title:"Operators on the machine"},["Men"]), el("th",{},["Wage ₹/day"]), el("th",{},["Manpower ₹/hr", el("small",{style:"display:block;font-weight:400;text-transform:none;letter-spacing:0"},["operators + helpers"])])])]),
+            el("tbody",{}, FC_MC.map(function(m){ return el("tr",{},[el("td",{},[el("b",{style:"color:" + m.c},[m.l])]), el("td",{},[fcMhr(R, m.k).on ? el("span",{class:"fcauto", title:"Worked out in “Machine hour rate” below"},[L(function(){ return "₹ " + (Math.round(fcMhr(R, m.k).rate * 100) / 100).toFixed(2); }), el("i",{},["auto"])]) : rnum(R.mc[m.k], "op", "₹/hr")]), el("td",{},[rnum(R.mc[m.k], "men", "1")]), el("td",{},[rnum(R.mc[m.k], "wage", "₹/day")]),
+              el("td",{class:"fcn"},[L(function(){ return "₹ " + (fcLab(R, m.k) * (+R.mc[m.k].men || 0) + fcHelp(R, m.k)).toFixed(2); })])]); }))
           ])]),
-          el("label",{class:"pfrate"},[el("span",{},["Manpower ₹/hr per operator"]), rnum(R, "lab", "₹/hr")]),
-          el("p",{class:"muted", style:"font-size:11.5px;margin:0"},["Operating rate = power, tooling, maintenance and depreciation of the machine per running hour — worked out below from the machine's cost when a purchase cost is filled. Manpower = wage per operator per hour."])
+          el("div",{class:"fchelp"},[
+            el("b",{},["Helpers shared by Turret + Laser"]),
+            el("label",{},[el("span",{},["Helpers"]), rnum(R.helpers, "n", "3")]),
+            el("label",{},[el("span",{},["Wage ₹/day each"]), rnum(R.helpers, "wage", "₹/day")]),
+            el("span",{class:"fchelpout"},[L(function(){ return "= ₹ " + fcHelp(R, "T").toFixed(2) + "/hr added to Turret and to Laser"; })])
+          ]),
+          el("p",{class:"muted", style:"font-size:11.5px;margin:0"},["Operating rate = power, tooling, maintenance and depreciation of the machine per running hour — worked out below from the machine's cost. Manpower ₹/hr = operator wage per day ÷ hours per shift × operators, plus the helpers' share (helpers × wage ÷ hours per shift, split equally between Turret and Laser)."])
         ])
       ]));
       box.appendChild(fcMhrBox(R, L, rnum, refresh));
@@ -11046,7 +11143,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     var doc = new jsPDF({orientation:"landscape", unit:"mm", format:"a4"});
     var PW = 297, PH = 210, M = 9, page = 1, y;
     var Rs = function(v){ return "Rs " + (+v || 0).toLocaleString("en-IN", {minimumFractionDigits:2, maximumFractionDigits:2}); };
-    var d2 = function(v){ return (+v || 0).toFixed(2); }, d3 = function(v){ return (+v || 0).toFixed(3); };
+    var d2 = function(v){ return (Math.round((+v || 0) * 100) / 100).toFixed(2); }, d3 = function(v){ return (+v || 0).toFixed(3); };
     doc.setLineWidth(0.2); doc.setDrawColor(60, 60, 60); doc.setTextColor(21, 32, 31);
     function txt(t, x, yy, o){ o = o || {}; doc.setFont("helvetica", o.bold ? "bold" : "normal"); doc.setFontSize(o.size || 7); doc.text(String(t), x, yy, {align:o.align || "left"}); }
     function cell(t, x, yy, w, h, o){
@@ -11058,7 +11155,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       lines.forEach(function(s, i){ var a = o.align || "center"; doc.text(s, a === "left" ? x + 1 : a === "right" ? x + w - 1 : x + w / 2, ty + i * lh, {align:a}); });
     }
     var COLS = [["#",6],["Part",38],["Material",15],["T",8],["L x W",21],["Qty",8],["Cut",12],["Net kg",13],["Scrap %",11],["Gross kg",13],["Material Rs",17],
-                ["Turret min",12],["Laser min",12],["EDEL min",12],["Press min",12],["Operating Rs",17],["Manpower Rs",17],["Part cost Rs",17]];
+                ["Turret min",12],["Laser min",12],["EDEL min",12],["Press min",12],["Operating Rs",17],["Manpower Rs",17],["Weld & grind Rs",17],["Part cost Rs",17]];
     var wsum = COLS.reduce(function(a, c){ return a + c[1]; }, 0), k = (PW - 2 * M) / wsum;
     COLS.forEach(function(c){ c[1] *= k; });
     var HEAD = [232, 238, 236];
@@ -11079,15 +11176,15 @@ body.cad[data-sec]{--sec:var(--sel)}
     function foot(){ txt("NMD Development Desk · DB fabrication cost · " + (f.sd || "") + " · page " + page, M, PH - 4, {size:6.5}); }
     head();
     var rows = f.parts.map(function(p, i){ return [p, r.rows[i]]; }).filter(function(x){ return x[0].name || x[1].net; });
-    var RH = 7;
+    var RH = 6.2;
     rows.forEach(function(x, i){
       if(y + RH > PH - M - 8){ foot(); doc.addPage(); page++; head(); }
       var p = x[0], q = x[1], c = 0, xx = M;
       var vals = [i + 1, p.name, p.mat, p.T, (p.L || "") + " x " + (p.W || ""), q.q, p.route === "L" ? "Laser" : p.route === "T" ? "Turret" : "—",
                   d3(q.net), q.s ? d2(q.s) : "—", d3(q.gross), d2(q.mat),
                   q.per.T.min ? d2(q.per.T.min) : "", q.per.L.min ? d2(q.per.L.min) : "", q.per.E.min ? d2(q.per.E.min) : "", q.per.P.min ? d2(q.per.P.min) : "",
-                  d2(q.op), d2(q.man), d2(q.tot)];
-      vals.forEach(function(v, j){ cell(v, xx, y, COLS[j][1], RH, {align:j === 1 ? "left" : j >= 7 ? "right" : "center", bold:j === 1 || j === 17}); xx += COLS[j][1]; });
+                  d2(q.op), d2(q.man), q.wg ? d2(q.wg) : "", d2(q.tot)];
+      vals.forEach(function(v, j){ cell(v, xx, y, COLS[j][1], RH, {align:j === 1 ? "left" : j >= 7 ? "right" : "center", bold:j === 1 || j === 18}); xx += COLS[j][1]; });
       y += RH;
     });
     /* setup + total rows */
@@ -11099,12 +11196,12 @@ body.cad[data-sec]{--sec:var(--sel)}
       y += RH;
     }
     wide("Job setup " + FC_MC.map(function(m){ return m.l + " " + (n(f.setup[m.k]) || 0); }).join(" / ") + " min for the order, per DB:", 11,
-         FC_MC.map(function(m){ return r.mc[m.k].setup ? d2(r.mc[m.k].setup) : ""; }).concat([d2(r.setup.op), d2(r.setup.man), d2(r.setup.op + r.setup.man)]), {bold:false});
+         FC_MC.map(function(m){ return r.mc[m.k].setup ? d2(r.mc[m.k].setup) : ""; }).concat([d2(r.setup.op), d2(r.setup.man), "", d2(r.setup.op + r.setup.man)]), {bold:false});
     (function(){
       if(y + RH > PH - M - 8){ foot(); doc.addPage(); page++; head(); }
       var w = 0; for(var j = 0; j < 7; j++) w += COLS[j][1];
       cell("TOTAL PER DB", M, y, w, RH, {align:"right", bold:true, fill:HEAD});
-      var vals = [d3(r.T.net), "", d3(r.T.gross), d2(r.T.mat)].concat(FC_MC.map(function(m){ return d2(r.mc[m.k].min); })).concat([d2(r.T.op), d2(r.T.man), d2(r.T.total)]);
+      var vals = [d3(r.T.net), "", d3(r.T.gross), d2(r.T.mat)].concat(FC_MC.map(function(m){ return d2(r.mc[m.k].min); })).concat([d2(r.T.op), d2(r.T.man), d2(r.T.wg), d2(r.T.total)]);
       var xx = M + w; vals.forEach(function(v, j){ cell(v, xx, y, COLS[7 + j][1], RH, {align:"right", bold:true, fill:HEAD}); xx += COLS[7 + j][1]; });
       y += RH;
     })();
@@ -11117,13 +11214,14 @@ body.cad[data-sec]{--sec:var(--sel)}
     var ly = by + 9;
     var usedMats = R.mats.filter(function(m){ return f.parts.some(function(p){ return p.mat === m.n; }); });
     usedMats.slice(0, 4).forEach(function(m){ txt(m.n + "  (" + n(m.d) + " g/cc)", M + 2, ly, {size:7}); txt(Rs(m.r) + " /kg", M + bw - 2, ly, {size:7, align:"right"}); ly += 3.8; });
-    [["Turret scrap", n(R.scrapT) + " %"], ["Laser scrap", n(R.scrapL) + " %"], ["Scrap sale credit", Rs(R.scrapR) + " /kg"], ["Manpower", Rs(R.lab) + " /hr per operator"]].forEach(function(l){
+    [["Turret scrap", n(R.scrapT) + " %"], ["Laser scrap", n(R.scrapL) + " %"], ["Scrap sale credit", Rs(R.scrapR) + " /kg"], ["Operator wage / day", FC_MC.map(function(m){ return m.l + " " + n(R.mc[m.k].wage); }).join(" · ")],
+     ["Helpers (Turret + Laser)", n((R.helpers || {}).n) + " x Rs " + n((R.helpers || {}).wage) + " /day"]].forEach(function(l){
       txt(l[0], M + 2, ly, {size:7}); txt(l[1], M + bw - 2, ly, {size:7, align:"right"}); ly += 3.8; });
     /* machines */
     var mx = M + bw + 4;
     doc.rect(mx, by, bw, boxH); txt("MACHINES PER DB", mx + 2, by + 4.5, {bold:true, size:7.5});
     var cw = [bw * 0.24, bw * 0.2, bw * 0.12, bw * 0.22, bw * 0.22];
-    var hx = mx; ["Machine", "Rs/hr", "Men", "Operating", "Manpower"].forEach(function(t, j){ txt(t, j ? hx + cw[j] - 2 : hx + 2, by + 9.5, {bold:true, size:6.6, align:j ? "right" : "left"}); hx += cw[j]; });
+    var hx = mx; ["Machine", "Oper. Rs/hr", "Men", "Operating", "Manpower"].forEach(function(t, j){ txt(t, j ? hx + cw[j] - 2 : hx + 2, by + 9.5, {bold:true, size:6.6, align:j ? "right" : "left"}); hx += cw[j]; });
     FC_MC.forEach(function(m, i){
       var yy = by + 14 + i * 4.2, xx = mx, mr = R.mc[m.k];
       [m.l + " (" + d2(r.mc[m.k].min) + " min)", d2(fcOp(R, m.k)), String(n(mr.men)), d2(r.mc[m.k].op), d2(r.mc[m.k].man)].forEach(function(t, j){ txt(t, j ? xx + cw[j] - 2 : xx + 2, yy, {size:6.8, align:j ? "right" : "left"}); xx += cw[j]; });
@@ -11131,18 +11229,42 @@ body.cad[data-sec]{--sec:var(--sel)}
     /* summary */
     var sx = M + 2 * (bw + 4);
     doc.rect(sx, by, bw, boxH); txt("FABRICATION COST PER DB", sx + 2, by + 4.5, {bold:true, size:7.5});
-    [["Material (incl. scrap " + d3(r.T.scr) + " kg)", Rs(r.T.mat)], ["Machine operating", Rs(r.T.op)], ["Manpower", Rs(r.T.man)]].forEach(function(l, i){
-      txt(l[0], sx + 2, by + 11 + i * 5, {size:7.5}); txt(l[1], sx + bw - 2, by + 11 + i * 5, {size:7.5, align:"right"}); });
-    doc.line(sx, by + 26, sx + bw, by + 26);
-    txt("FABRICATION COST / DB", sx + 2, by + 31, {bold:true, size:9}); txt(Rs(r.T.total), sx + bw - 2, by + 31, {bold:true, size:9, align:"right"});
-    txt("Order value (x " + (+f.oq || 0) + " DBs)", sx + 2, by + 38, {size:7.5}); txt(Rs(r.T.order), sx + bw - 2, by + 38, {size:7.5, align:"right"});
+    [["Material (incl. scrap " + d3(r.T.scr) + " kg)", Rs(r.T.mat)], ["Machine operating", Rs(r.T.op)], ["Manpower", Rs(r.T.man)], ["Welding & grinding", Rs(r.T.wg)]].forEach(function(l, i){
+      txt(l[0], sx + 2, by + 10 + i * 4.6, {size:7.5}); txt(l[1], sx + bw - 2, by + 10 + i * 4.6, {size:7.5, align:"right"}); });
+    doc.line(sx, by + 29, sx + bw, by + 29);
+    txt("FABRICATION COST / DB", sx + 2, by + 34, {bold:true, size:9}); txt(Rs(r.T.total), sx + bw - 2, by + 34, {bold:true, size:9, align:"right"});
+    txt("Order value (x " + (+f.oq || 0) + " DBs)", sx + 2, by + 40.5, {size:7.5}); txt(Rs(r.T.order), sx + bw - 2, by + 40.5, {size:7.5, align:"right"});
     y = by + boxH + 4;
     if(y + 14 < PH - 8){
       ["Prepared by (Design)", "Checked by", "Approved by"].forEach(function(t, i){
         var x = M + i * (bw + 4); doc.rect(x, y, bw, 13); txt(t, x + 2, y + 4, {bold:true, size:6.8});
         if(i === 0) txt(memberName(f.by || state.who) || "", x + 2, y + 10.5, {size:7.5});
       });
+      y += 13;
     }
+    /* welding & grinding detail (standard cost) — after the summary, so the totals stay on page 1 */
+    function drawWg(){
+    var wgRows = rows.filter(function(x){ return x[1].wg > 0 || FC_WG.some(function(w){ return x[1].wq[w.k].qty > 0; }); });
+    if(wgRows.length){
+      var WC = [["Part", 60]].concat(FC_WG.map(function(w){ return [w.l + " (" + fcUnitName(R.std[w.k].unit) + ") @ Rs " + d2(R.std[w.k].rate), 44]; })).concat([["Weld & grind Rs", 25]]);
+      var wk2 = (PW - 2 * M) / WC.reduce(function(a, c){ return a + c[1]; }, 0); WC.forEach(function(c){ c[1] *= wk2; });
+      var need = 5 + 5.8 * (wgRows.length + 2);
+      if(y + 4 + need > PH - M - 8){ foot(); doc.addPage(); page++; y = M; } else y += 4;
+      txt("WELDING & GRINDING — STANDARD COST", M, y + 3.5, {bold:true, size:7.5}); y += 5;
+      var hx2 = M; WC.forEach(function(c){ cell(c[0], hx2, y, c[1], 6, {bold:true, size:6.4, fill:HEAD}); hx2 += c[1]; }); y += 6;
+      wgRows.forEach(function(x){
+        var xx = M, q = x[1];
+        [x[0].name].concat(FC_WG.map(function(w){ var v = q.wq[w.k]; return v.qty ? (Math.round(v.qty * 100) / 100) + "  =  " + d2(v.cost) : ""; })).concat([d2(q.wg)])
+          .forEach(function(v, j){ cell(v, xx, y, WC[j][1], 5.8, {align:j ? "right" : "left", bold:j === 0 || j === WC.length - 1}); xx += WC[j][1]; });
+        y += 5.8;
+      });
+      var xx3 = M;
+      ["TOTAL PER DB"].concat(FC_WG.map(function(w){ var v = r.wg[w.k]; return v.qty ? (Math.round(v.qty * 100) / 100) + "  =  " + d2(v.cost) : ""; })).concat([d2(r.T.wg)])
+        .forEach(function(v, j){ cell(v, xx3, y, WC[j][1], 5.8, {align:"right", bold:true, fill:HEAD}); xx3 += WC[j][1]; });
+      y += 5.8;
+    }
+    }
+    drawWg();
     foot();
     return doc;
   }
