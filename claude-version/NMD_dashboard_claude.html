@@ -1578,6 +1578,17 @@ button.calcell:hover{border-color:var(--sel)}
 .pfchk{display:inline-flex; gap:6px; align-items:center; font-size:12.5px}
 .pfchk input{width:auto}
 .pfimp{max-width:420px; font-size:12.5px}
+.valseg{display:inline-flex; border:1px solid var(--frame, var(--line)); border-radius:6px; overflow:hidden}
+.valseg button{font:600 12px/1 inherit; padding:7px 11px; border:0; background:var(--paper); color:var(--ink2); cursor:pointer}
+.valseg button + button{border-left:1px solid var(--frame, var(--line))}
+.valseg button.on{background:var(--sel); color:#fff}
+.valrun{display:flex; flex-wrap:wrap; gap:6px 16px; align-items:baseline; margin-top:10px; padding:9px 12px; border-radius:8px; font-size:12.5px;
+  border:1px solid color-mix(in srgb, #2e7d32 35%, var(--line)); background:color-mix(in srgb, #2e7d32 7%, var(--paper))}
+.valrun b{font-family:var(--mono, ui-monospace, monospace); color:#2e7d32}
+.valmiss{border-color:color-mix(in srgb, var(--crit) 40%, var(--line))}
+.valmisslist{display:flex; flex-wrap:wrap; gap:6px}
+.valmisslist .chip{cursor:pointer; border:1px solid color-mix(in srgb, var(--crit) 35%, var(--line))}
+.valsale .cbar i{background:linear-gradient(180deg, #4f9be0, #2b7fd4) !important}
 /* DB fabrication cost tool */
 .fcmiss{padding:8px 12px; border-radius:6px; font-size:12.5px; border:1px solid color-mix(in srgb, var(--crit) 45%, transparent); background:color-mix(in srgb, var(--crit) 8%, var(--paper))}
 .fctable{min-width:1320px}
@@ -2309,7 +2320,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "09 Dec 2026 · Welding & grinding operator wages";
+  var APP_VERSION = "10 Dec 2026 · Value added & new sale";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -4723,7 +4734,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     if(typeof XLSX === "undefined"){ banner("Excel export could not load. Reload the page and try again."); return; }
     var st = monthStats(mk);
     var active = state.projects.filter(isActive);
-    var delivered = state.projects.filter(function(p){ return p.completedOn && monthKey(p.completedOn) === mk; });
+    var delivered = state.projects.filter(function(p){ return monthKey(doneDate(p)) === mk; });
     var running = state.projects.filter(function(p){ return p.status === "Completed"; });
     var wb = XLSX.utils.book_new();
 
@@ -7704,7 +7715,7 @@ body.cad[data-sec]{--sec:var(--sel)}
         if(l.stage) prev = l.stage;
       });
       if(isActive(p) && out[p.owner]){ out[p.owner].owned++; out[p.owner].ownedValue += p._value; }
-      if(p.completedOn && monthKey(p.completedOn) === mk && out[p.owner]) out[p.owner].value += p._value;
+      if(monthKey(doneDate(p)) === mk && out[p.owner]) out[p.owner].value += p._value;
     });
     return out;
   }
@@ -11500,42 +11511,116 @@ body.cad[data-sec]{--sec:var(--sel)}
     var wk = new Date(Date.now() - 7 * 864e5).toISOString();
     return {recent:all, savedTotal:all.length, thisWeek:all.filter(function(x){ return String(x.at || "") >= wk; }).length};
   }
+  /* date a project was finished: completedOn, else the log entry that marked it Completed, else its last log date */
+  function doneDate(p){
+    if(p.completedOn) return String(p.completedOn).slice(0, 10);
+    if(p.status !== "Completed") return "";
+    var lg = (p.log || []).filter(function(x){ return x && x.d && (x.status === "Completed" || /complet|implement|handover|handed/i.test(x.t || "")); })[0] || (p.log || [])[0];
+    return lg && lg.d ? String(lg.d).slice(0, 10) : "";
+  }
+  function isDone(p){ return p.status === "Completed"; }
+  /* financial year April–March that holds a date */
+  function fyOf(d){ var y = +String(d).slice(0, 4), m = +String(d).slice(5, 7); return m >= 4 ? y : y - 1; }
+  function fyName(y){ return "FY " + y + "-" + String(y + 1).slice(2); }
   function viewValue(){
     var wrap = el("div");
     var mk = shiftMonth(state.monthOffset);
     var active = state.projects.filter(isActive);
     var pipeline = active.reduce(function(s,p){ return s + p._value; }, 0);
-    var delivered = state.projects.filter(function(p){ return p.completedOn && monthKey(p.completedOn) === mk; });
-    var deliveredVal = delivered.reduce(function(s,p){ return s + p._value; }, 0);
-    var running = state.projects.filter(function(p){ return p.status === "Completed"; })
-                                .reduce(function(s,p){ return s + p._value; }, 0);
-    var qveRunning = state.projects.filter(function(p){ return p.type==="qve" && p.status === "Completed"; })
-                                   .reduce(function(s,p){ return s + p._value; }, 0);
+    var pipeSale = active.reduce(function(s,p){ return s + (p._sale || 0); }, 0);
+    var done = state.projects.filter(isDone);
+    var fyNow = fyOf(today());
+    /* period: month / financial year / all time */
+    var per = state.valPeriod || "all";                  /* all · month · fy (this year) · fyp (last year) */
+    var fySel = per === "fyp" ? fyNow - 1 : fyNow;
+    var inPer = function(p){
+      var d = doneDate(p);
+      if(per === "all") return true;
+      if(!d) return false;
+      return per === "month" ? monthKey(d) === mk : fyOf(d) === fySel;
+    };
+    var perLabel = per === "month" ? monthName(mk) : (per === "all" ? "since the start" : fyName(fySel) + " (Apr–Mar)");
+    var sel = done.filter(inPer);
+    var live = sel.filter(function(p){ return p.type !== "qve"; }), qve = sel.filter(function(p){ return p.type === "qve"; });
+    var sum = function(list, k){ return list.reduce(function(s, p){ return s + (p[k] || 0); }, 0); };
+    var vAdd = sum(live, "_value"), vSale = sum(live, "_sale"), vSave = sum(qve, "_value");
+    var allLiveDone = done.filter(function(p){ return p.type !== "qve"; });
+    var runVal = sum(allLiveDone, "_value"), runSale = sum(allLiveDone, "_sale"), runSave = sum(done.filter(function(p){ return p.type === "qve"; }), "_value");
+    var noVal = done.filter(function(p){ return !valueKnown(p); });
 
     var nav = el("div",{style:"display:flex;gap:6px;align-items:center"},[
-      el("button",{class:"btn sm ghost", onclick:function(){ state.monthOffset--; render(); }},["‹"]),
+      el("button",{class:"btn sm ghost", onclick:function(){ state.monthOffset--; state.valPeriod = "month"; render(); }},["‹"]),
       el("span",{class:"chip"},[monthName(mk)]),
-      el("button",{class:"btn sm ghost", disabled: state.monthOffset>=0?"disabled":null, onclick:function(){ state.monthOffset++; render(); }},["›"])
+      el("button",{class:"btn sm ghost", disabled: state.monthOffset>=0?"disabled":null, onclick:function(){ state.monthOffset++; state.valPeriod = "month"; render(); }},["›"])
     ]);
-    wrap.appendChild(blockHead("Value added", "Live projects add monthly value addition; QVE projects add monthly saving.",
+    var seg = el("div",{class:"valseg", role:"tablist", "aria-label":"Period"}, [["all","All time"],["fyp",fyName(fyNow - 1)],["fy",fyName(fyNow)],["month","Month"]].map(function(x){
+      return el("button",{type:"button", role:"tab", "aria-selected":per === x[0] ? "true" : "false", class:per === x[0] ? "on" : "", onclick:function(){ state.valPeriod = x[0]; render(); }},[x[1]]);
+    }));
+    wrap.appendChild(blockHead("Value added", "Value added and new sale from projects handed over to production; QVE projects add monthly saving.",
       el("div",{style:"display:flex;gap:8px;align-items:center;flex-wrap:wrap"},[
-        el("button",{class:"btn sm primary", onclick:function(){ exportMonth(mk); }},["Export to Excel"]), nav ])));
+        seg, per === "month" ? nav : null,
+        el("button",{class:"btn sm primary", onclick:function(){ exportMonth(mk); }},["Export to Excel"]) ])));
     wrap.appendChild(el("div",{class:"tiles"},[
-      tile("Handed over in " + monthName(mk).split(" ")[0], inr(deliveredVal), delivered.length + " projects finished", "money"),
-      tile("Running value per month", inr(running), "everything already in production", "money"),
-      tile("QVE saving per month", inr(qveRunning), "implemented ideas only", "money"),
-      tile("Pipeline per month", inr(pipeline), active.length + " active projects", "money")
+      tile("Value added — " + (per === "month" ? monthName(mk).split(" ")[0] : per === "all" ? "all time" : fyName(fySel)), inr(vAdd) + "/mo",
+           live.length + " projects handed over · " + inr(vAdd * 12) + " a year", "money"),
+      tile("New sale added", inr(vSale) + "/mo", "from the same projects · " + inr(vSale * 12) + " a year", "money"),
+      tile("QVE saving added", inr(vSave) + "/mo", qve.length + " ideas implemented · " + inr(vSave * 12) + " a year", "money"),
+      tile("Pipeline per month", inr(pipeline), active.length + " active projects · new sale " + inr(pipeSale) + "/mo", "money")
     ]));
-
-    /* six month trend */
-    var tr = monthTrend(6);
-    if(tr.some(function(r){ return r.v > 0; })){
-      wrap.appendChild(el("div",{class:"card", style:"margin-top:4px"},[
-        el("div",{class:"cardhead"},[ el("h3",{},["Value handed over, last six months"]),
-          el("p",{class:"muted", style:"margin:0;font-size:12.5px"},["Per month, from the projects marked complete."]) ]),
-        el("div",{class:"cardbody"},[ colChart(tr, function(v){ return inr(v); }) ])
+    wrap.appendChild(el("div",{class:"valrun"},[
+      el("span",{},["Running today, all handed-over projects:"]),
+      el("b",{},["Value " + inr(runVal) + "/mo"]), el("b",{},["Sale " + inr(runSale) + "/mo"]), el("b",{},["QVE saving " + inr(runSave) + "/mo"]),
+      el("span",{class:"muted"},[done.length + " projects completed in all"])
+    ]));
+    if(noVal.length){
+      wrap.appendChild(el("div",{class:"card valmiss", style:"margin-top:12px"},[
+        el("div",{class:"cardhead"},[ el("h3",{},["Completed projects without value data (" + noVal.length + ")"]),
+          el("p",{class:"muted", style:"margin:0;font-size:12.5px"},["These count as ₹0 until their figures are filled — Live: annual qty, rate and MSR; QVE: saving per piece and qty per month. Open one to fill it."]) ]),
+        el("div",{class:"cardbody valmisslist"}, noVal.map(function(p){
+          return el("button",{class:"chip", type:"button", onclick:function(){ openProject(p.id); }},[(p.type === "qve" ? "QVE · " : "Live · ") + p.customer + " — " + p.name]);
+        }))
       ]));
     }
+
+    /* twelve month trend: value added and new sale per month */
+    var tr = [], trS = [];
+    for(var i = 11; i >= 0; i--){
+      var m2 = shiftMonth(state.monthOffset - i);
+      var dm = done.filter(function(p){ return monthKey(doneDate(p)) === m2; });
+      tr.push({mk:m2, label:monthName(m2).slice(0,3), v:sum(dm, "_value"), n:dm.length, now:i === 0});
+      trS.push({mk:m2, label:monthName(m2).slice(0,3), v:sum(dm.filter(function(p){ return p.type !== "qve"; }), "_sale"), n:dm.length, now:i === 0});
+    }
+    if(tr.some(function(r){ return r.v > 0; }) || trS.some(function(r){ return r.v > 0; })){
+      wrap.appendChild(el("div",{class:"card", style:"margin-top:12px"},[
+        el("div",{class:"cardhead"},[ el("h3",{},["Value added per month — last 12 months"]),
+          el("p",{class:"muted", style:"margin:0;font-size:12.5px"},["Monthly value addition (and QVE saving) of the projects handed over in each month."]) ]),
+        el("div",{class:"cardbody"},[ colChart(tr, function(v){ return inr(v); }) ])
+      ]));
+      wrap.appendChild(el("div",{class:"card", style:"margin-top:12px"},[
+        el("div",{class:"cardhead"},[ el("h3",{},["New sale added per month — last 12 months"]),
+          el("p",{class:"muted", style:"margin:0;font-size:12.5px"},["Monthly sale (annual qty × rate ÷ 12) of the Live projects handed over in each month."]) ]),
+        el("div",{class:"cardbody valsale"},[ colChart(trS, function(v){ return inr(v); }) ])
+      ]));
+    }
+
+    /* handed over in the period */
+    var card = el("div",{class:"card", style:"margin-top:16px"});
+    card.appendChild(el("div",{class:"cardhead"},[el("h3",{},["Handed over — " + perLabel]), el("span",{class:"chip"},[sel.length + " projects"])]));
+    if(!sel.length) card.appendChild(el("div",{class:"empty"},[per === "month" ? "Nothing handed over in " + monthName(mk) + ". Switch to All time or a financial year to see the value added so far." : "No completed projects in this period."]));
+    sel.slice().sort(function(a, b){ return String(doneDate(b)).localeCompare(String(doneDate(a))); }).forEach(function(p){
+      card.appendChild(el("div",{class:"task"},[
+        el("div",{class:"taskmain"},[
+          el("div",{class:"tt"},[p.customer + " — " + p.name]),
+          el("div",{class:"tmeta"},[ el("span",{class:"chip today"},[doneDate(p) ? fmtDate(doneDate(p)) : "date not set"]),
+            el("span",{class:"chip"},[p.type==="qve"?"QVE":"Live"]),
+            el("span",{class:"chip" + (valueKnown(p) ? "" : " over")},[valueKnown(p) ? (p.type === "qve" ? "Saving " : "Value ") + inr(p._value) + "/mo" : "value not filled"]),
+            p.type !== "qve" && p._sale ? el("span",{class:"chip"},["Sale " + inr(p._sale) + "/mo"]) : null,
+            el("span",{class:"chip"},[p.owner?shortName(p.owner):"no owner"]) ])
+        ]),
+        el("div",{class:"taskact"},[ el("button",{class:"btn sm ghost", onclick:function(){ openProject(p.id); }},["Open"]) ])
+      ]));
+    });
+    wrap.appendChild(card);
 
     /* value by priority band */
     var bands = [["P1","Top half of value"],["P2","Next 30%"],["P3","Last 20%"]];
@@ -11543,19 +11628,15 @@ body.cad[data-sec]{--sec:var(--sel)}
       return {label:b[0] + " — " + b[1], v: active.filter(function(p){ return p._band===b[0]; }).reduce(function(s,p){ return s+p._value; },0)};
     });
     wrap.appendChild(el("div",{class:"card", style:"margin-top:16px"},[
-      el("div",{class:"cardhead"},[el("h3",{},["Where the money sits"])]),
+      el("div",{class:"cardhead"},[el("h3",{},["Where the pipeline money sits"])]),
       el("div",{class:"cardbody"},[ barList(bandRows, inr) ])
     ]));
-
-    /* top projects */
     var top = active.slice().sort(function(a,b){ return b._value - a._value; }).slice(0,10)
       .map(function(p){ return {label:p.customer + " · " + p.name, v:p._value}; });
     if(top.length) wrap.appendChild(el("div",{class:"card", style:"margin-top:12px"},[
       el("div",{class:"cardhead"},[el("h3",{},["Biggest active projects, ₹ per month"])]),
       el("div",{class:"cardbody"},[ barList(top, inr) ])
     ]));
-
-    /* by customer */
     var byCust = {};
     active.forEach(function(p){ byCust[p.customer] = (byCust[p.customer]||0) + p._value; });
     var custRows = Object.keys(byCust).map(function(k){ return {label:k, v:byCust[k]}; })
@@ -11565,24 +11646,6 @@ body.cad[data-sec]{--sec:var(--sel)}
       el("div",{class:"cardhead"},[el("h3",{},["Active value by customer"])]),
       el("div",{class:"cardbody"},[ barList(custRows, inr) ])
     ]));
-
-    /* handed over list */
-    var card = el("div",{class:"card", style:"margin-top:16px"});
-    card.appendChild(el("div",{class:"cardhead"},[el("h3",{},["Finished in " + monthName(mk)])]));
-    if(!delivered.length) card.appendChild(el("div",{class:"empty"},["Nothing marked complete this month yet."]));
-    delivered.forEach(function(p){
-      card.appendChild(el("div",{class:"task"},[
-        el("div",{class:"taskmain"},[
-          el("div",{class:"tt"},[p.customer + " — " + p.name]),
-          el("div",{class:"tmeta"},[ el("span",{class:"chip today"},[fmtDate(p.completedOn)]),
-            el("span",{class:"chip"},[p.type==="qve"?"QVE":"Live"]),
-            el("span",{class:"chip"},[inr(p._value) + "/month"]),
-            el("span",{class:"chip"},[p.owner?shortName(p.owner):"no owner"]) ])
-        ]),
-        el("div",{class:"taskact"},[ el("button",{class:"btn sm ghost", onclick:function(){ openProject(p.id); }},["Open"]) ])
-      ]));
-    });
-    wrap.appendChild(card);
     return wrap;
   }
 
@@ -11738,7 +11801,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     var out = [];
     for(var i = n - 1; i >= 0; i--){
       var mk = shiftMonth(state.monthOffset - i);
-      var done = state.projects.filter(function(p){ return p.completedOn && monthKey(p.completedOn) === mk; });
+      var done = state.projects.filter(function(p){ return monthKey(doneDate(p)) === mk; });
       out.push({mk:mk, label:monthName(mk).slice(0,3), v:done.reduce(function(s,p){ return s + p._value; }, 0),
                 n:done.length, now: i === 0});
     }
