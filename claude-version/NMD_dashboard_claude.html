@@ -1589,6 +1589,21 @@ button.calcell:hover{border-color:var(--sel)}
 .valmisslist{display:flex; flex-wrap:wrap; gap:6px}
 .valmisslist .chip{cursor:pointer; border:1px solid color-mix(in srgb, var(--crit) 35%, var(--line))}
 .valsale .cbar i{background:linear-gradient(180deg, #4f9be0, #2b7fd4) !important}
+.csumlist{display:grid; gap:0}
+.csumrow{display:grid; grid-template-columns:auto minmax(120px, 190px) auto minmax(0,1fr); gap:6px 12px; align-items:center; width:100%; padding:9px 14px;
+  border:0; border-top:1px solid var(--frame-soft, var(--line)); background:transparent; color:var(--ink); font:inherit; text-align:left; cursor:pointer}
+.csumrow:first-child{border-top:0}
+.csumrow:hover{background:color-mix(in srgb, var(--sel) 6%, transparent)}
+.csumname{font-size:14px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.csumcounts{display:flex; gap:10px; white-space:nowrap; font-size:12.5px; color:var(--ink2)}
+.csn i{font-style:normal; font-weight:700; font-family:var(--mono, ui-monospace, monospace); font-size:13.5px}
+.csn.act i{color:var(--sel)} .csn.done i{color:#2e7d32} .csn.drop i{color:var(--ink3)}
+.csumstages{display:flex; flex-wrap:wrap; gap:5px; min-width:0}
+.csst{font-size:11.5px; padding:2px 8px; border-radius:999px; background:var(--surface); border:1px solid var(--frame-soft, var(--line)); color:var(--ink2); white-space:nowrap}
+.csst.wait{color:#b5651d; border-color:color-mix(in srgb, #d9822b 40%, transparent); background:color-mix(in srgb, #d9822b 8%, var(--paper))}
+@media (max-width:760px){ .csumrow{grid-template-columns:auto minmax(0,1fr)} .csumcounts, .csumstages{grid-column:2} }
+.csumflash{animation:csumflash 1.4s ease}
+@keyframes csumflash{0%,40%{box-shadow:0 0 0 3px var(--sel)} 100%{box-shadow:none}}
 /* DB fabrication cost tool */
 .fcmiss{padding:8px 12px; border-radius:6px; font-size:12.5px; border:1px solid color-mix(in srgb, var(--crit) 45%, transparent); background:color-mix(in srgb, var(--crit) 8%, var(--paper))}
 .fctable{min-width:1320px}
@@ -2320,7 +2335,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "10 Dec 2026 · Value added & new sale";
+  var APP_VERSION = "10 Dec 2026 · Customer-wise summary on project lists";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -5853,6 +5868,54 @@ body.cad[data-sec]{--sec:var(--sel)}
     t.appendChild(tb);
     return el("div",{class:"tablewrap projtable"},[t]);
   }
+  function custAnchor(kind, name){ return "cust-" + kind + "-" + String(name || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+  /* customer-wise summary above the list: active, completed and how many sit at each stage */
+  function customerSummary(kind){
+    var all = state.projects.filter(function(p){ return kind === "qve" ? p.type === "qve" : p.type !== "qve"; });
+    if(!all.length) return null;
+    var stages = stagesFor(kind === "qve" ? "qve" : "live");
+    var nice = function(st){ return String(st || "").replace(/^\d+\.\s*/, ""); };
+    var by = {};
+    all.forEach(function(p){ var k = (p.customer || "Not set").trim(); (by[k] = by[k] || []).push(p); });
+    var rows = Object.keys(by).map(function(k){
+      var items = by[k], act = items.filter(isActive);
+      return {name:k, items:items, act:act, done:items.filter(function(p){ return p.status === "Completed"; }).length,
+              dropped:items.filter(function(p){ return p.status === "Dropped"; }).length,
+              wait:act.filter(function(p){ return p.status === "Waiting for Customer"; }).length};
+    }).sort(function(a, b){ return b.act.length - a.act.length || b.items.length - a.items.length || a.name.localeCompare(b.name); });
+    var tot = {act:0, done:0, dropped:0};
+    rows.forEach(function(r){ tot.act += r.act.length; tot.done += r.done; tot.dropped += r.dropped; });
+    var open = state.custSumOpen ? state.custSumOpen[kind] !== false : true;
+    var body = el("div",{class:"csumlist"}, rows.map(function(r){
+      var stageCounts = stages.map(function(st){ return [st, r.act.filter(function(p){ return p.stage === st; }).length]; }).filter(function(x){ return x[1] > 0; });
+      return el("button",{type:"button", class:"csumrow", title:"Go to " + r.name, onclick:function(){
+        var t = document.getElementById(custAnchor(kind, r.name));
+        if(t){ t.scrollIntoView({behavior:"smooth", block:"start"}); t.classList.add("csumflash"); setTimeout(function(){ t.classList.remove("csumflash"); }, 1400); }
+      }},[
+        el("span",{class:"cust-av", style:"--cc:var(--pc" + ((hashStr(r.name) % 4) + 1) + ")", "aria-hidden":"true"},[initials(r.name)]),
+        el("b",{class:"csumname"},[r.name]),
+        el("span",{class:"csumcounts"},[
+          el("span",{class:"csn act"},[el("i",{},[String(r.act.length)]), " active"]),
+          el("span",{class:"csn done"},[el("i",{},[String(r.done)]), " completed"]),
+          r.dropped ? el("span",{class:"csn drop"},[el("i",{},[String(r.dropped)]), " dropped"]) : null
+        ]),
+        el("span",{class:"csumstages"}, stageCounts.map(function(x){ return el("span",{class:"csst"},[x[1] + " " + nice(x[0]).toLowerCase()]); })
+          .concat(r.wait ? [el("span",{class:"csst wait"},[r.wait + " waiting for customer"])] : []))
+      ]);
+    }));
+    return el("div",{class:"card csum", style:"margin-bottom:12px"},[
+      el("div",{class:"cardhead"},[
+        el("h3",{},["Customer-wise summary"]),
+        el("span",{class:"chip"},[rows.length + " customers"]),
+        el("span",{class:"chip"},[tot.act + " active"]),
+        el("span",{class:"chip"},[tot.done + " completed"]),
+        tot.dropped ? el("span",{class:"chip"},[tot.dropped + " dropped"]) : null,
+        el("div",{class:"spacer", style:"flex:1"}),
+        el("button",{class:"btn sm ghost", type:"button", onclick:function(){ state.custSumOpen = state.custSumOpen || {}; state.custSumOpen[kind] = !open; render(); }},[open ? "Hide" : "Show"])
+      ]),
+      open ? body : null
+    ]);
+  }
   function customerSections(kind){
     var list = state.projects.filter(function(p){ return passFilters(p, kind); });
     var groups = groupBy(list, function(p){ return (p.customer||"Not set").trim(); });
@@ -5861,7 +5924,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       var act = g.items.filter(isActive);
       var v = act.reduce(function(s,p){ return s+p._value; }, 0);
       var p1 = act.filter(function(p){ return p._band === "P1"; }).length;
-      var card = el("div",{class:"card", style:"margin-bottom:12px"});
+      var card = el("div",{class:"card", style:"margin-bottom:12px", id:custAnchor(kind, g.key)});
       card.appendChild(el("div",{class:"cardhead stick"},[
         el("span",{class:"cust-av", style:"--cc:var(--pc" + ((hashStr(g.key) % 4) + 1) + ")", "aria-hidden":"true"},[initials(g.key)]),
         el("h3",{},[g.key]),
@@ -5881,6 +5944,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     wrap.appendChild(blockHead("Live projects, customer wise",
       "Priority = value (" + state.scoring.wValue + ") + customer grade (" + state.scoring.wCustomer + ") + sale growth (" + state.scoring.wGrowth + ").",
       el("button",{class:"btn primary sm", onclick:function(){ openProjectForm("live"); }},["+ New project"])));
+    var csLive = customerSummary("live"); if(csLive) wrap.appendChild(csLive);
     wrap.appendChild(filterBar("live"));
     var pipeLive = stagePipeline("live"); if(pipeLive) wrap.appendChild(pipeLive);
     customerSections("live").forEach(function(c){ wrap.appendChild(c); });
@@ -5895,6 +5959,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     wrap.appendChild(blockHead("QVE projects, customer wise and part wise",
       "Each customer is split by the part the change is made on.",
       el("button",{class:"btn primary sm", onclick:function(){ openProjectForm("qve"); }},["+ New QVE idea"])));
+    var csQve = customerSummary("qve"); if(csQve) wrap.appendChild(csQve);
     wrap.appendChild(filterBar("qve"));
     var pipeQve = stagePipeline("qve"); if(pipeQve) wrap.appendChild(pipeQve);
     customerSections("qve").forEach(function(c){ wrap.appendChild(c); });
@@ -11540,13 +11605,13 @@ body.cad[data-sec]{--sec:var(--sel)}
       return per === "month" ? monthKey(d) === mk : fyOf(d) === fySel;
     };
     var perLabel = per === "month" ? monthName(mk) : (per === "all" ? "since the start" : fyName(fySel) + " (Apr–Mar)");
-    var sel = done.filter(inPer);
+    var sel = done.filter(function(p){ return p.type !== "qve"; }).filter(inPer);
     var live = sel.filter(function(p){ return p.type !== "qve"; }), qve = sel.filter(function(p){ return p.type === "qve"; });
     var sum = function(list, k){ return list.reduce(function(s, p){ return s + (p[k] || 0); }, 0); };
     var vAdd = sum(live, "_value"), vSale = sum(live, "_sale"), vSave = sum(qve, "_value");
     var allLiveDone = done.filter(function(p){ return p.type !== "qve"; });
     var runVal = sum(allLiveDone, "_value"), runSale = sum(allLiveDone, "_sale"), runSave = sum(done.filter(function(p){ return p.type === "qve"; }), "_value");
-    var noVal = done.filter(function(p){ return !valueKnown(p); });
+    var noVal = done.filter(function(p){ return p.type !== "qve" && !valueKnown(p); });
 
     var nav = el("div",{style:"display:flex;gap:6px;align-items:center"},[
       el("button",{class:"btn sm ghost", onclick:function(){ state.monthOffset--; state.valPeriod = "month"; render(); }},["‹"]),
@@ -11556,7 +11621,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     var seg = el("div",{class:"valseg", role:"tablist", "aria-label":"Period"}, [["all","All time"],["fyp",fyName(fyNow - 1)],["fy",fyName(fyNow)],["month","Month"]].map(function(x){
       return el("button",{type:"button", role:"tab", "aria-selected":per === x[0] ? "true" : "false", class:per === x[0] ? "on" : "", onclick:function(){ state.valPeriod = x[0]; render(); }},[x[1]]);
     }));
-    wrap.appendChild(blockHead("Value added", "Value added and new sale from projects handed over to production; QVE projects add monthly saving.",
+    wrap.appendChild(blockHead("Value added", "Value added and new sale from projects handed over to production.",
       el("div",{style:"display:flex;gap:8px;align-items:center;flex-wrap:wrap"},[
         seg, per === "month" ? nav : null,
         el("button",{class:"btn sm primary", onclick:function(){ exportMonth(mk); }},["Export to Excel"]) ])));
@@ -11564,18 +11629,17 @@ body.cad[data-sec]{--sec:var(--sel)}
       tile("Value added — " + (per === "month" ? monthName(mk).split(" ")[0] : per === "all" ? "all time" : fyName(fySel)), inr(vAdd) + "/mo",
            live.length + " projects handed over · " + inr(vAdd * 12) + " a year", "money"),
       tile("New sale added", inr(vSale) + "/mo", "from the same projects · " + inr(vSale * 12) + " a year", "money"),
-      tile("QVE saving added", inr(vSave) + "/mo", qve.length + " ideas implemented · " + inr(vSave * 12) + " a year", "money"),
       tile("Pipeline per month", inr(pipeline), active.length + " active projects · new sale " + inr(pipeSale) + "/mo", "money")
     ]));
     wrap.appendChild(el("div",{class:"valrun"},[
       el("span",{},["Running today, all handed-over projects:"]),
-      el("b",{},["Value " + inr(runVal) + "/mo"]), el("b",{},["Sale " + inr(runSale) + "/mo"]), el("b",{},["QVE saving " + inr(runSave) + "/mo"]),
-      el("span",{class:"muted"},[done.length + " projects completed in all"])
+      el("b",{},["Value " + inr(runVal) + "/mo"]), el("b",{},["Sale " + inr(runSale) + "/mo"]),
+      el("span",{class:"muted"},[allLiveDone.length + " projects completed in all"])
     ]));
     if(noVal.length){
       wrap.appendChild(el("div",{class:"card valmiss", style:"margin-top:12px"},[
         el("div",{class:"cardhead"},[ el("h3",{},["Completed projects without value data (" + noVal.length + ")"]),
-          el("p",{class:"muted", style:"margin:0;font-size:12.5px"},["These count as ₹0 until their figures are filled — Live: annual qty, rate and MSR; QVE: saving per piece and qty per month. Open one to fill it."]) ]),
+          el("p",{class:"muted", style:"margin:0;font-size:12.5px"},["These count as ₹0 until their annual qty, rate and MSR are filled. Open one to fill it."]) ]),
         el("div",{class:"cardbody valmisslist"}, noVal.map(function(p){
           return el("button",{class:"chip", type:"button", onclick:function(){ openProject(p.id); }},[(p.type === "qve" ? "QVE · " : "Live · ") + p.customer + " — " + p.name]);
         }))
@@ -11586,14 +11650,14 @@ body.cad[data-sec]{--sec:var(--sel)}
     var tr = [], trS = [];
     for(var i = 11; i >= 0; i--){
       var m2 = shiftMonth(state.monthOffset - i);
-      var dm = done.filter(function(p){ return monthKey(doneDate(p)) === m2; });
+      var dm = allLiveDone.filter(function(p){ return monthKey(doneDate(p)) === m2; });
       tr.push({mk:m2, label:monthName(m2).slice(0,3), v:sum(dm, "_value"), n:dm.length, now:i === 0});
       trS.push({mk:m2, label:monthName(m2).slice(0,3), v:sum(dm.filter(function(p){ return p.type !== "qve"; }), "_sale"), n:dm.length, now:i === 0});
     }
     if(tr.some(function(r){ return r.v > 0; }) || trS.some(function(r){ return r.v > 0; })){
       wrap.appendChild(el("div",{class:"card", style:"margin-top:12px"},[
         el("div",{class:"cardhead"},[ el("h3",{},["Value added per month — last 12 months"]),
-          el("p",{class:"muted", style:"margin:0;font-size:12.5px"},["Monthly value addition (and QVE saving) of the projects handed over in each month."]) ]),
+          el("p",{class:"muted", style:"margin:0;font-size:12.5px"},["Monthly value addition of the projects handed over in each month."]) ]),
         el("div",{class:"cardbody"},[ colChart(tr, function(v){ return inr(v); }) ])
       ]));
       wrap.appendChild(el("div",{class:"card", style:"margin-top:12px"},[
