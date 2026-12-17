@@ -2367,7 +2367,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "17 Dec 2026 · Work credited to the person who ticked it";
+  var APP_VERSION = "17 Dec 2026 · Weekly report counts finished steps by date";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -2525,18 +2525,18 @@ body.cad[data-sec]{--sec:var(--sel)}
       st.answer = how;
       var said = st.q + " " + (how === "yes" ? "Yes" : "No");
       if(st.closeOn && st.closeOn === how){
-        st.status = "closed"; st.doneAt = on; st.doneBy = state.who; st.plan = st.plan || "";
+        st.status = "closed"; st.doneAt = on; st.plan = st.plan || "";
         steps.forEach(function(x){ if(x.n > st.n && x.status === "open"){ x.status = "skipped"; x.byClose = true; x.plan = ""; } });
         text = "Step " + st.k + " — " + said + ". Enquiry closed.";
         extra = {status:"Dropped", droppedAt:today(), droppedBy:stepActor(p), dropReason:said + " — enquiry closed", dropFrom:p.status || "In Progress"}; closed = true;
       } else if(st.skipOn && st.skipOn === how){
-        st.status = "skipped"; st.doneAt = on; st.doneBy = state.who;
+        st.status = "skipped"; st.doneAt = on;
         text = "Step " + st.k + " — " + said + ", so this step is not needed: " + st.title;
       } else {
         text = "Step " + st.k + " — " + said;
       }
     } else {
-      st.status = "done"; st.doneAt = on; st.doneBy = state.who;          /* the person who ticked it did the work */
+      st.status = "done"; st.doneAt = on;
       text = "Step " + st.k + " done — " + st.title + (on !== today() ? " (finished " + fmtDate(on) + ")" : "");
     }
     if(st.status !== "open" && !closed) planSteps(steps, today());
@@ -2549,7 +2549,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       return;
     }
     linked.filter(function(t){ return closed || t.pStep === st.k; })
-      .forEach(function(t){ saveTask(t, {status:"done", doneAt:doneIso(on), doneOn:on, doneBy:state.who}); });
+      .forEach(function(t){ saveTask(t, {status:"done", doneAt:doneIso(on), doneOn:on}); });
     if(closed) (state.allTasks || state.tasks).filter(function(t){ return t.projectId === p.id && t.status !== "done" && !t.pStep; })
       .forEach(function(t){ removeTask(t); });          /* enquiry closed: the other open tasks close too */
     if(!closed) openPStepTask(p);
@@ -2560,7 +2560,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     var st = steps.filter(function(x){ return x.k === k; })[0];
     if(!st || st.status === "open") return;
     var wasClose = st.status === "closed";
-    st.status = "open"; st.doneAt = ""; st.doneBy = ""; st.answer = ""; delete st.carried;
+    st.status = "open"; st.doneAt = ""; st.answer = ""; delete st.carried;
     if(wasClose) steps.forEach(function(x){ if(x.byClose){ x.status = "open"; delete x.byClose; } });
     planSteps(steps, today());
     var extra = null;
@@ -4075,7 +4075,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     stepN = +stepN;
     var found = false;
     steps.forEach(function(x){
-      if(x.n === stepN && x.status !== "done"){ x.status = "done"; x.doneAt = t.doneOn || today(); x.doneBy = t.doneBy || state.who || t.assignee; found = true; }
+      if(x.n === stepN && x.status !== "done"){ x.status = "done"; x.doneAt = t.doneOn || today(); x.doneBy = t.assignee || state.who; found = true; }
     });
     if(!found) return;
     sd.steps = steps;
@@ -4148,7 +4148,7 @@ body.cad[data-sec]{--sec:var(--sel)}
         }
         if(x.status === "done") return;
         var doneTask = (state.allTasks || state.tasks).filter(function(t){ return t.sdId === sd.id && +t.sdStep === x.n && t.status === "done" && taskOfThisOrder(sd, t); })[0];
-        if(doneTask){ x.status = "done"; x.doneAt = (doneTask.doneAt || "").slice(0,10) || today(); x.doneBy = doneTask.doneBy || doneTask.assignee || ""; changed = true; }
+        if(doneTask){ x.status = "done"; x.doneAt = (doneTask.doneAt || "").slice(0,10) || today(); x.doneBy = doneTask.assignee || ""; changed = true; }
       });
       var tmp = Object.assign({}, sd, {steps:steps});
       var fu = steps.filter(function(x){ return isFollowUpStep(tmp, x.n) && x.status === "done"; })[0];
@@ -5147,14 +5147,11 @@ body.cad[data-sec]{--sec:var(--sel)}
     /* everything finished in the period, one line each: project steps (with the date they were ticked as finished),
        special DB steps, and other tasks — each counted once for the person who did it */
     var doneList = [];
-    /* who finished a step = the person who ticked it */
     var stepWho = function (p, st) {
-      if (st.doneBy) return st.doneBy;
       var tk = vals(T).filter(function (t) { return t.projectId === p.id && t.pStep === st.k && t.status === "done"; })[0];
-      if (tk && tk.doneBy) return tk.doneBy;
+      if (tk && tk.assignee) return tk.assignee;
       var lg = (p.log || []).filter(function (l) { return new RegExp("^Step " + String(st.k).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b").test(String(l.t || "")); })[0];
-      if (lg && lg.by) return lg.by;
-      return (tk && tk.assignee) || st.who || p.owner || "";
+      return (lg && lg.by) || st.who || p.owner || "";
     };
     vals(P).forEach(function (p) {
       (p.steps || []).forEach(function (st) {
@@ -5173,7 +5170,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     doneTasks.forEach(function (t) {
       if (t.pStep || t.sdStep) return;                          /* already counted as its step */
       var pr = t.projectId && P[t.projectId];
-      doneList.push({d:tDay(t), who:t.doneBy || t.assignee || "", what:t.title || "", where:pr ? (pr.customer || "") + " · " + (pr.name || "") : (t.sdCode ? "Special DB · " + t.sdCode : "General"), kind:"Task"});
+      doneList.push({d:tDay(t), who:t.assignee || "", what:t.title || "", where:pr ? (pr.customer || "") + " · " + (pr.name || "") : (t.sdCode ? "Special DB · " + t.sdCode : "General"), kind:"Task"});
     });
     doneList.sort(function (a, b) { return String(a.d).localeCompare(String(b.d)) || String(first(a.who)).localeCompare(String(first(b.who))); });
     var byPerson = {}; team.forEach(function (m) { byPerson[m.id] = 0; });
@@ -5186,7 +5183,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       if (!ds.length && !upd.length) return;
       stepsTotal += ds.length;
       var who = {};
-      doneTasks.forEach(function (t) { var w = t.doneBy || t.assignee; if (t.projectId === p.id && w) who[w] = 1; });
+      doneTasks.forEach(function (t) { if (t.projectId === p.id && t.assignee) who[t.assignee] = 1; });
       ds.forEach(function (st) { var w = stepWho(p, st); if (w) who[w] = 1; });
       upd.forEach(function (l) { if (l.by) who[l.by] = 1; });
       var shown;
