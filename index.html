@@ -2367,7 +2367,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     "Vendor delay","Tool / fixture not ready","Machine not available","Manpower short / pulled to other work",
     "Quality issue / rework","Costing or BOM input pending","Not enough time — planned too much","Project on hold","Other"];
   var HOLD_REASON = "Project on hold";
-  var APP_VERSION = "17 Dec 2026 · Report credits each person's own tasks";
+  var APP_VERSION = "25 Dec 2026 · Internal QVE with manual steps";
 
   var STEP = {
     live:{"1. Feasibility":"Check feasibility and list the open questions",
@@ -2391,6 +2391,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     var cur = currentPStep(p);
     if(cur) return stepTaskTitle(cur);
     if(p.nextAction) return p.nextAction;
+    if(p.manualSteps) return "Add the next step for " + (p.name || p.id);
     var m = STEP[p.type === "qve" ? "qve" : "live"];
     return m[p.stage] || ("Decide the next step (" + (p.stage || "stage not set") + ")");
   }
@@ -2438,6 +2439,9 @@ body.cad[data-sec]{--sec:var(--sel)}
   var LIVE_START = {"":"1","1":"1","2":"3","3":"8","4":"10d","5":"10a","6":"11","7":"12","8":"16","9":"17"};
   var QVE_START  = {"":"1","1":"1","2":"3","3":"3","4":"4","5":"4","6":"5","7":"6"};
   function flowOf(p){ return p.type === "qve" ? QVE_FLOW : LIVE_FLOW; }
+  /* Internal QVE: a QVE idea on our own product / process. Its steps are written by hand */
+  function isIqve(p){ return !!p && p.type === "qve" && !!p.internal; }
+  function kindOf(p){ return p.type === "qve" ? (p.internal ? "iqve" : "qve") : "live"; }
   function stageNo(s){ var m = /^(\d+)\./.exec(s || ""); return m ? m[1] : ""; }
   function hasSteps(p){ return !!(p && p.steps && p.steps.length); }
   function currentPStep(p){
@@ -2471,6 +2475,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     var base = from || today(), cum = 0, stop = false;
     steps.forEach(function(st){
       if(st.status !== "open") return;
+      if(st.due){ st.plan = workDay(st.due); base = st.plan; cum = 0; stop = false; return; }
       if(stop || st.days == null){ st.plan = ""; stop = true; return; }
       cum += st.days; st.plan = addDaysF(base, cum);
     });
@@ -2501,7 +2506,8 @@ body.cad[data-sec]{--sec:var(--sel)}
     for(var i = 0; i < steps.length; i++){ if(steps[i].status === "open"){ cur = steps[i]; break; } }
     var list = stagesFor(p.type);
     if(patch.status !== "Dropped"){
-      if(!cur){
+      if(!cur && p.manualSteps){ /* hand-written steps: more may follow, so the project stays open */ }
+      else if(!cur){
         patch.stage = list[list.length - 1]; patch.status = "Completed";
         if(!p.completedOn) patch.completedOn = today();
       } else if(list.indexOf(cur.stage) > list.indexOf(patch.stage || p.stage)) patch.stage = cur.stage;
@@ -2681,6 +2687,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     return moved;
   }
   function stepAssignee(p, st){
+    if(st && st.who) return st.who;
     if(st && isCustFollowUp(st.t || st.title)) return "head";
     var n = state.team.length || 1, seed = hashStr(p.id + "|" + (st ? st.k : ""));
     var best = null, bestScore = 1e9;
@@ -2846,7 +2853,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     if(state.stepsChecked || !state.db || !state.canWrite || !state.projects.length) return;
     state.stepsChecked = true;
     state.projects.forEach(function(p){
-      if(hasSteps(p) || p.status === "Dropped") return;
+      if(hasSteps(p) || p.status === "Dropped" || p.manualSteps) return;
       saveProject(p, {steps:buildProjectSteps(p)});
       var cur = currentPStep(p);
       if(!cur) return;
@@ -2882,7 +2889,7 @@ body.cad[data-sec]{--sec:var(--sel)}
           .concat([["head","with Manish sir"],["owner","with Mayur sir"]].map(function(x){
             return el("option",{value:x[0], selected:x[0] === stTask.assignee ? "selected" : null},[x[1]]); }))) : null;
       var chips = [
-        el("span",{class:"chip"},[daysLabel(st.days)]),
+        st.manual ? null : el("span",{class:"chip"},[daysLabel(st.days)]),
         isCur ? el("span",{class:"chip p1"},["current step"]) : null,
         giveTo,
         st.answer ? el("span",{class:"chip " + (st.status === "closed" ? "over" : "plain")},[st.q + " " + (st.answer === "yes" ? "Yes" : "No")]) : null,
@@ -2902,22 +2909,83 @@ body.cad[data-sec]{--sec:var(--sel)}
         el("span",{class:"muted", style:"font-size:11.5px"},["on"]), askOn,
         el("span",{class:"muted", style:"font-size:11.5px"},[decisionHint(st)])
       ]) : null;
+      var delBtn = (p.manualSteps && st.status === "open") ? el("button",{class:"btn sm ghost", type:"button", title:"Remove this step",
+          style:"margin-left:auto;align-self:flex-start", onclick:function(){ removeManualStep(projById(p.id) || p, st.k); openProject(p.id); }},["✕"]) : null;
+      if(p.manualSteps && st.who) chips.splice(1, 0, el("span",{class:"chip"},["with " + memberName(st.who).split(" ")[0]]));
       list.appendChild(el("div",{class:"task" + (st.status !== "open" ? " done" : "")},[
         lead,
         el("div",{class:"taskmain"},[
           el("div",{class:"tt"},[st.k + ". " + st.title]),
           el("div",{class:"tmeta"}, chips),
           askRow, dateRow
-        ])
+        ]),
+        delBtn
       ]));
     });
+    if(p.manualSteps && !(p.steps || []).length)
+      list.appendChild(el("div",{class:"empty"},["No steps yet. Add the first step below."]));
     return el("div",{class:"dsec"},[
       el("h4",{},["Process steps — " + projStepPct(p) + "% done" + (cur ? " · now at step " + cur.k : "")]),
       list,
+      p.manualSteps && isActive(p) ? addStepForm(p) : null,
       el("p",{class:"muted", style:"font-size:12px;margin:8px 0 0"},[
         "Ticking a step asks the date it was finished, then closes its task and puts the next step into the owner's plan. " +
-        "A step with a question asks Yes / No first. Tick a finished step again to reopen it."])
+        (p.manualSteps ? "The idea stays open after its last step, so more steps can be added; mark it Completed when it is implemented. "
+                       : "A step with a question asks Yes / No first. ") + "Tick a finished step again to reopen it."])
     ]);
+  }
+  /* ---------- hand-written steps (Internal QVE) ---------- */
+  function addStepForm(p){
+    var fT = el("input",{type:"text", placeholder:"e.g. Make the trial fixture", maxlength:"140"});
+    var fWho = el("select",{}, state.team.map(function(m){ return el("option",{value:m.id},[m.name]); })
+      .concat([el("option",{value:"head"},["Manish sir"]), el("option",{value:"owner"},["Mayur sir"])]));
+    fWho.value = p.owner || (state.team[0] && state.team[0].id) || "";
+    var fDue = el("input",{type:"date", min:today()});
+    var warn = el("div",{class:"warnline", hidden:true},["Write the step first."]);
+    var add = function(){
+      var t = fT.value.trim();
+      if(!t){ warn.hidden = false; fT.focus(); return; }
+      addManualStep(projById(p.id) || p, t, fWho.value, fDue.value);
+      openProject(p.id);
+    };
+    fT.addEventListener("keydown", function(e){ if(e.key === "Enter") add(); });
+    return el("div",{class:"card", style:"margin-top:10px;padding:12px"},[
+      el("h4",{style:"margin:0 0 8px"},["+ Add step"]),
+      el("div",{class:"formgrid"},[
+        el("div",{class:"field", style:"grid-column:1/-1"},[el("label",{},["Step"]), fT]),
+        el("div",{class:"field"},[el("label",{},["Who does it"]), fWho]),
+        el("div",{class:"field"},[el("label",{},["Due date (optional)"]), fDue])
+      ]),
+      warn,
+      el("button",{class:"btn primary sm", type:"button", style:"margin-top:8px", onclick:add},["Add step"])
+    ]);
+  }
+  function addManualStep(p, title, who, due){
+    var steps = (p.steps || []).map(function(x){ return Object.assign({}, x); });
+    var maxK = steps.reduce(function(m, x){ return Math.max(m, parseInt(x.k, 10) || 0); }, 0);
+    var hadCur = !!currentPStep(p);
+    var st = {n:steps.length + 1, k:String(maxK + 1), title:title, days:null, stage:p.stage || stagesFor("qve")[0],
+              status:"open", doneAt:"", plan:"", answer:"", who:who || "", due:due || "", manual:true};
+    if(!due) st.note = "no fixed date";
+    steps.push(st);
+    planSteps(steps, today());
+    commitSteps(p, steps, "Step " + st.k + " added — " + title + (who ? " (" + memberName(who) + ")" : ""));
+    if(!hadCur){
+      /* the step becomes the current one: the general "add the next step" task closes, the step's task opens */
+      (state.allTasks || state.tasks).filter(function(t){ return t.projectId === p.id && t.status !== "done" && !t.pStep && t.auto; })
+        .forEach(function(t){ removeTask(t); });
+      openPStepTask(p);
+    }
+  }
+  function removeManualStep(p, k){
+    var steps = (p.steps || []).filter(function(x){ return x.k !== k; }).map(function(x, i){ return Object.assign({}, x, {n:i + 1}); });
+    var gone = (p.steps || []).filter(function(x){ return x.k === k; })[0];
+    if(!gone || gone.status !== "open") return;
+    planSteps(steps, today());
+    commitSteps(p, steps, "Step " + k + " removed — " + gone.title);
+    (state.allTasks || state.tasks).filter(function(t){ return t.projectId === p.id && t.pStep === k && t.status !== "done"; })
+      .forEach(function(t){ removeTask(t); });
+    openPStepTask(p);
   }
 
   var state = {
@@ -2999,7 +3067,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   function uid(p){ return p + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
   function esc(s){ return (s==null?"":String(s)); }
 
-  function stagesFor(t){ return t === "qve" ? QVE_STAGES : LIVE_STAGES; }
+  function stagesFor(t){ return t === "qve" || t === "iqve" ? QVE_STAGES : LIVE_STAGES; }
   function stagePct(p){
     var list = stagesFor(p.type); var i = list.indexOf(p.stage);
     if(i < 0) return 0;
@@ -3058,12 +3126,12 @@ body.cad[data-sec]{--sec:var(--sel)}
     if(hasSteps(p)) openPStepTask(p);
   }
   function droppedProjectsCard(kind){
-    var list = state.projects.filter(function(p){ return p.status === "Dropped" && (kind === "qve" ? p.type === "qve" : p.type !== "qve"); })
+    var list = state.projects.filter(function(p){ return p.status === "Dropped" && kindOf(p) === kind; })
       .sort(function(a,b){ return String(b.droppedAt || "").localeCompare(String(a.droppedAt || "")); });
     if(!list.length) return null;
     var card = el("div",{class:"card", style:"margin-top:14px"});
     card.appendChild(el("div",{class:"cardhead"},[
-      el("h3",{},["Dropped " + (kind === "qve" ? "QVE ideas" : "projects")]),
+      el("h3",{},["Dropped " + (kind === "qve" ? "QVE ideas" : kind === "iqve" ? "internal QVE ideas" : "projects")]),
       el("span",{class:"chip"},[list.length + (list.length === 1 ? " project" : " projects")]),
       el("p",{class:"eodhint"},["No tasks are given for these. Restore one if the work starts again."])
     ]));
@@ -5165,7 +5233,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       (p.steps || []).forEach(function (st) {
         if ((st.status === "done" || st.status === "closed") && inwk(wrDayOf(st.doneAt)))
           doneList.push({d:wrDayOf(st.doneAt), who:stepWho(p, st), what:"Step " + st.k + ": " + (st.title || "") + (st.status === "closed" ? " (enquiry closed)" : ""),
-                         where:(p.customer || "") + " · " + (p.name || ""), kind:p.type === "qve" ? "QVE step" : "Project step"});
+                         where:(p.customer || "") + " · " + (p.name || ""), kind:p.type === "qve" ? (p.internal ? "Internal QVE step" : "QVE step") : "Project step"});
       });
     });
     Object.keys(SD).forEach(function (sid) {
@@ -5536,7 +5604,7 @@ body.cad[data-sec]{--sec:var(--sel)}
           el("div",{class:"tt"},[act]),
           el("div",{class:"tmeta"},[
             bandChip(p), projChip(p),
-            el("span",{class:"chip"},[p.type === "qve" ? "QVE" : "Live"]),
+            el("span",{class:"chip"},[p.type === "qve" ? (p.internal ? "Internal QVE" : "QVE") : "Live"]),
             el("span",{class:"chip"},[inr(p._value) + "/month"]),
             p.owner ? el("span",{class:"chip"},[shortName(p.owner)]) : el("span",{class:"chip nv"},["no owner"])
           ])
@@ -6095,8 +6163,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   }
   function passFilters(p, kind){
     var f = state.filters, q = f.q.trim().toLowerCase();
-    if(kind === "live" && p.type === "qve") return false;
-    if(kind === "qve" && p.type !== "qve") return false;
+    if(kindOf(p) !== kind) return false;
     if(kind === "live" && f.plant !== "all" && (p.plant||"NMD") !== f.plant) return false;
     if(f.status === "active" && !isActive(p)) return false;
     if(f.status === "all" && p.status === "Dropped") return false;      /* dropped ones are in their own list below */
@@ -6254,9 +6321,9 @@ body.cad[data-sec]{--sec:var(--sel)}
   function custAnchor(kind, name){ return "cust-" + kind + "-" + String(name || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
   /* customer-wise summary above the list: active, completed and how many sit at each stage */
   function customerSummary(kind){
-    var all = state.projects.filter(function(p){ return kind === "qve" ? p.type === "qve" : p.type !== "qve"; });
+    var all = state.projects.filter(function(p){ return kindOf(p) === kind; });
     if(!all.length) return null;
-    var stages = stagesFor(kind === "qve" ? "qve" : "live");
+    var stages = stagesFor(kind);
     var nice = function(st){ return String(st || "").replace(/^\d+\.\s*/, ""); };
     var by = {};
     all.forEach(function(p){ var k = (p.customer || "Not set").trim(); (by[k] = by[k] || []).push(p); });
@@ -6318,7 +6385,7 @@ body.cad[data-sec]{--sec:var(--sel)}
         el("div",{class:"spacer", style:"flex:1"}),
         el("button",{class:"btn sm ghost", onclick:function(ev){ ev.stopPropagation(); openCustomer(g.key); }},["Customer card"])
       ]));
-      card.appendChild(projTable(g.items, kind, kind === "qve"));
+      card.appendChild(projTable(g.items, kind === "iqve" ? "qve" : kind, kind !== "live"));
       return card;
     });
   }
@@ -6346,10 +6413,22 @@ body.cad[data-sec]{--sec:var(--sel)}
     wrap.appendChild(filterBar("qve"));
     var pipeQve = stagePipeline("qve"); if(pipeQve) wrap.appendChild(pipeQve);
     customerSections("qve").forEach(function(c){ wrap.appendChild(c); });
-    var noValue = state.projects.filter(function(p){ return p.type === "qve" && isActive(p) && !valueKnown(p); });
+    var noValue = state.projects.filter(function(p){ return kindOf(p) === "qve" && isActive(p) && !valueKnown(p); });
     if(noValue.length) wrap.appendChild(needsValueCard(noValue));
     var dQve = droppedProjectsCard("qve"); if(dQve) wrap.appendChild(dQve);
     wrap.appendChild(reportCard("qve"));
+    return wrap;
+  }
+  function viewIqve(){
+    var wrap = el("div");
+    wrap.appendChild(blockHead("Internal QVE — our own product and process improvements",
+      "Each idea gets its own steps, written by hand. Open an idea and use + Add step.",
+      el("button",{class:"btn primary sm", onclick:function(){ openProjectForm("iqve"); }},["+ New internal QVE"])));
+    var cs = customerSummary("iqve"); if(cs) wrap.appendChild(cs);
+    wrap.appendChild(filterBar("iqve"));
+    var pipe = stagePipeline("iqve"); if(pipe) wrap.appendChild(pipe);
+    customerSections("iqve").forEach(function(c){ wrap.appendChild(c); });
+    var dI = droppedProjectsCard("iqve"); if(dI) wrap.appendChild(dI);
     return wrap;
   }
   function needsValueCard(list){
@@ -7934,7 +8013,7 @@ body.cad[data-sec]{--sec:var(--sel)}
       ])
     ]));
 
-    if(hasSteps(p)) body.appendChild(projStepsSection(p));
+    if(hasSteps(p) || p.manualSteps) body.appendChild(projStepsSection(p));
 
     /* drop the project */
     if(p.status !== "Dropped" && p.status !== "Completed" && canDropProject()){
@@ -7957,7 +8036,7 @@ body.cad[data-sec]{--sec:var(--sel)}
         el("h4",{},["Drop this project?"]),
         el("p",{class:"muted", style:"margin:0 0 8px"},["If the customer cancelled or the " + (p.type === "qve" ? "idea" : "project") + " will not go ahead, drop it. " +
           (openN ? "Its " + openN + " open task" + (openN === 1 ? " is" : "s are") + " closed at once" : "No task will be given for it") +
-          ", and it moves to the Dropped list at the bottom of the " + (p.type === "qve" ? "QVE" : "Live") + " page, where it can be restored."]),
+          ", and it moves to the Dropped list at the bottom of the " + (p.type === "qve" ? (p.internal ? "Internal QVE" : "QVE") : "Live") + " page, where it can be restored."]),
         el("button",{class:"btn", onclick:function(){ confirmBox.hidden = false; dReason.focus(); }},["Drop project"]),
         confirmBox
       ]));
@@ -8064,7 +8143,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     ]));
 
     drawer(p.customer + " — " + p.name,
-      p.id + " · " + (p.type==="qve" ? "QVE" : "Live") + " · " + (p.detail||"") , body);
+      p.id + " · " + (p.type==="qve" ? (p.internal ? "Internal QVE" : "QVE") : "Live") + " · " + (p.detail||"") , body);
     if(focusUpdate) upText.focus();
     if(toDrop){
       var box = document.getElementById("dropBox");
@@ -8074,7 +8153,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   }
 
   function openProjectForm(kind){
-    var fType = el("select",{}, [el("option",{value:"live"},["Live project"]), el("option",{value:"qve"},["QVE project"])]);
+    var fType = el("select",{}, [el("option",{value:"live"},["Live project"]), el("option",{value:"qve"},["QVE project"]), el("option",{value:"iqve"},["Internal QVE (steps by hand)"])]);
     if(kind) fType.value = kind;
     var fPart = el("input",{type:"text", placeholder:"e.g. SPN box, gland plate, frame (QVE)"});
     var fCustList = el("datalist",{id:"custlist"}, state.customers.map(function(c){ return el("option",{value:c.name}); }));
@@ -8110,10 +8189,12 @@ body.cad[data-sec]{--sec:var(--sel)}
         ])
       ]),
       el("button",{class:"btn primary", onclick:function(){
-        if(!fCust.value.trim() || !fName.value.trim()){ fCust.focus(); return; }
-        var type = fType.value;
-        var prefix = type === "qve" ? "QV" : "LP";
-        var n = state.projects.filter(function(p){ return p.type === type; }).length + 1;
+        var internal = fType.value === "iqve";
+        if(internal && !fCust.value.trim()) fCust.value = "NMD (internal)";
+        if(!fCust.value.trim() || !fName.value.trim()){ (fCust.value.trim() ? fName : fCust).focus(); return; }
+        var type = internal ? "qve" : fType.value;
+        var prefix = internal ? "IQ" : type === "qve" ? "QV" : "LP";
+        var n = state.projects.filter(function(p){ return String(p.id || "").indexOf(prefix + "-") === 0; }).length + 1;
         var id = prefix + "-" + ("00" + n).slice(-3);
         while(projById(id)){ n++; id = prefix + "-" + ("00" + n).slice(-3); }
         var owner = fOwner.value || lightestMember();
@@ -8122,12 +8203,15 @@ body.cad[data-sec]{--sec:var(--sel)}
                  nextAction:"", nextActionDate:"", log:[], createdAt:today(), completedOn:""};
         if(type === "qve"){ p.savingPerPc = +fRate.value||0; p.qtyPerMonth = +fQty.value||0; p.qveType = ""; p.part = fPart.value.trim() || "Part not set"; }
         else { p.qty = +fQty.value||0; p.rate = +fRate.value||0; p.msr = fMsr.value===""?null:(+fMsr.value/100); p.category = ""; }
-        p.steps = buildProjectSteps(p);
+        if(internal){ p.internal = true; p.manualSteps = true; p.steps = []; }
+        else p.steps = buildProjectSteps(p);
         state.projects.push(p);
         saveProject(p, {});
         saveTask(makeTask(p, owner));
         closeDrawer();
-        banner("Project " + id + " created and given to " + memberName(owner) + ", with its first task in today's plan.");
+        banner(internal ? "Internal QVE " + id + " created for " + memberName(owner) + ". Open it and add its steps."
+                        : "Project " + id + " created and given to " + memberName(owner) + ", with its first task in today's plan.");
+        if(internal) setTimeout(function(){ openProject(id); }, 0);
         setTimeout(function(){ banner(""); }, 6000);
       }},["Create project"])
     ]));
@@ -12167,7 +12251,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   }
   function subTabs(){
     var bar = el("div",{class:"subtabs", role:"tablist", "aria-label":"Project lists"});
-    [["live","Live Projects"],["qve","QVE Projects"],["special","Special DBs"]].forEach(function(t){
+    [["live","Live Projects"],["qve","QVE Projects"],["iqve","Internal QVE"],["special","Special DBs"]].forEach(function(t){
       bar.appendChild(el("button",{role:"tab", "data-sub":t[0], "aria-selected": state.sub === t[0] ? "true" : "false",
         onclick:function(){
           state.sub = t[0]; lsSet("pmi_dd_sub", state.sub); saveView(); state.enterAnim = true;
@@ -12217,9 +12301,9 @@ body.cad[data-sec]{--sec:var(--sel)}
   }
   /* how many active projects sit at each stage */
   function stagePipeline(kind){
-    var stages = stagesFor(kind === "qve" ? "qve" : "live");
+    var stages = stagesFor(kind);
     var list = state.projects.filter(function(p){
-      return (kind === "qve" ? p.type === "qve" : p.type !== "qve") && isActive(p);
+      return kindOf(p) === kind && isActive(p);
     });
     var rows = stages.map(function(st){
       var items = list.filter(function(p){ return p.stage === st; });
@@ -12269,7 +12353,7 @@ body.cad[data-sec]{--sec:var(--sel)}
   /* ---------- CAD workspace chrome: path bar, title block, status bar ---------- */
   var CAD_TABS = ["today","projects","customers","team","value","tools"];
   var CAD_NAMES = {today:"Today's Work", projects:"Projects", customers:"Customers", team:"Team", value:"Value", tools:"Tools"};
-  var CAD_SUBS = {live:"Live Projects", qve:"QVE Projects", special:"Special DBs"};
+  var CAD_SUBS = {live:"Live Projects", qve:"QVE Projects", iqve:"Internal QVE", special:"Special DBs"};
   var cadXY = {x:0, y:0};
   function cadSvgProj(){
     return '<svg viewBox="0 0 44 18" width="34" height="14" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M2 2v14l14-4V6z"/><circle cx="33" cy="9" r="7"/><circle cx="33" cy="9" r="3.5"/></svg>';
@@ -12380,6 +12464,7 @@ body.cad[data-sec]{--sec:var(--sel)}
     if(state.tab === "projects"){
       v.appendChild(subTabs());
       if(state.sub === "qve") v.appendChild(viewQve());
+      else if(state.sub === "iqve") v.appendChild(viewIqve());
       else if(state.sub === "special") v.appendChild(viewSpecial());
       else v.appendChild(viewLive());
     }
